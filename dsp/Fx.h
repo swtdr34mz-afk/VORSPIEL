@@ -7,6 +7,7 @@
 #include "Params.h"
 #include "swtd_hall.h"
 #include <vector>
+#include "../common/swtd_delay.h"
 
 namespace vs
 {
@@ -152,7 +153,7 @@ struct ModFx {
 struct DlyRevFx {
     Line d[2], ps;
     swtd::Hall hall;
-    float sr = 48000, wetD = 0, wetR = 0, t = 0.3f, dep = 0, lp[2] = {}, hp[2] = {}, wow = 0, psp = 0, fbSh = 0, rlp[2] = {}, rhp = 0, rt = 0.5f;
+    float sr = 48000, wetD = 0, wetR = 0, t = 0.3f, dip = 1.0f, dep = 0, lp[2] = {}, hp[2] = {}, wow = 0, psp = 0, fbSh = 0, rlp[2] = {}, rhp = 0, rt = 0.5f;
     int lastRev = -1;
     void prepare(float rate)
     {
@@ -218,14 +219,16 @@ struct DlyRevFx {
             float l = L[i], r = R[i], wl = 0.0f, wr = 0.0f;
             if (dOn) {
                 wetD += ((mode == DR_DELAY ? 1.0f : 0.0f) - wetD) * kw;
-                t += (sec - t) * kt;
+                float dGain = 1.0f;
+                if (k != 4) dGain = swtd_dl_move(&t, &dip, sec, kt, 1.0f / sr, sr);   /* (a jump dips and is there: no chirp, no bent echo) */
+                else t += (sec - t) * kt;
                 float tt = t * sr;
                 if (k == 4) {                    /* Tape: wow and flutter */
                     wow += 0.7f / sr;
                     wow -= std::floor(wow);
                     tt *= 1.0f + 0.0022f * sinTurn(wow) + 0.0005f * sinTurn(wow * 11.0f);
                 }
-                float a = d[0].get(tt), b = d[1].get(k == 0 ? tt * 1.004f + 60.0f : k == 6 ? tt * 1.31f : tt);
+                float a = dGain * d[0].get(tt), b = dGain * d[1].get(k == 0 ? tt * 1.004f + 60.0f : k == 6 ? tt * 1.31f : tt);
                 float fb = fbA * dep, ia = l, ib = r;
                 if (k == 1 || k == 4 || k == 5)
                     ia = ib = 0.5f * (l + r);
