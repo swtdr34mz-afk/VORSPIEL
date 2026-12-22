@@ -16,7 +16,8 @@ constexpr float KEYH = 17.0f;                    /* the keys' height */
 constexpr float LS = 13.5f, LP = 11.5f, LT = 14.5f;   /* the legends' size; a switch's positions; the titles */
 constexpr double SHOW_FOR = 1.6;                 /* a touched control's value on the display: seconds */
 /* the three rows of controls (their middles), the strip below */
-constexpr float R1 = 96.0f, R2 = 224.0f, R3 = 352.0f, RS = 494.0f, TOPY = 38.0f, BOTY = 404.0f, MIDY = 418.0f;
+constexpr float R1 = 106.0f, R2 = 254.0f, R3 = 402.0f, RS = 560.0f, TOPY = 40.0f, BOTY = 462.0f, MIDY = 478.0f;
+constexpr float TITLE = 60.0f;                   /* a title's middle above its row's */
 
 bool hostMenu(juce::Component &c, const juce::MouseEvent &e, juce::RangedAudioParameter *p)
 {
@@ -42,8 +43,7 @@ public:
     void paint(juce::Graphics &g) override { drawKnobLine(g, at - getPosition().toFloat(), R, juce::jlimit(0.0f, 1.0f, shownPos)); }
     bool hitTest(int x, int y) override
     {
-        const auto c = at - getPosition().toFloat();   /* (the whole knob: its top and the side below it) */
-        return juce::Rectangle<float>(R * 2.0f + 6.0f, R * 2.8f + 4.0f).withCentre(c.translated(0.0f, R * 0.16f)).contains((float)x, (float)y);
+        return knobTop(at - getPosition().toFloat(), R).getDistanceFrom({(float)x, (float)y}) <= R * KNOB_OUT + 3.0f;
     }
     void poll() override
     {
@@ -949,23 +949,29 @@ void Panel::build()
     auto legend = [this](const juce::String &t, float cx, float cy, float w = 90.0f, float size = LS) {
         legends.push_back({t, {cx - w * 0.5f, cy - 9.0f, w, 18.0f}, size});
     };
-    auto title = [&](const juce::String &t, float cx, float cy, float w = 200.0f) { legend(t, cx, cy - 54.0f, w, LT); };
+    auto title = [&](const juce::String &t, float cx, float cy, float w = 200.0f) { legend(t, cx, cy - TITLE, w, LT); };
     auto knob = [&](std::function<RP *()> t, const juce::String &tipName, const juce::String &lbl, float cx, float cy, float R = KR, float w = 96.0f) {
         auto *k = add<Knob>(*this, t, tipName);
         k->at = {cx, cy};
         k->R = R;
-        k->setBounds(juce::Rectangle<float>(R * 2.0f + 8.0f, R * 2.9f + 8.0f).withCentre({cx, cy + R * 0.16f}).toNearestInt());
+        k->setBounds(juce::Rectangle<float>(R * 2.0f * KNOB_OUT + 6.0f, R * 2.0f * KNOB_OUT + 6.0f).withCentre({cx, cy}).toNearestInt());
         if (lbl.isNotEmpty())
-            legend(lbl, cx, cy + (R > KR ? R * 1.52f + 12.0f : 48.0f - (KR - R) * 1.4f), w);
+            legend(lbl, cx, cy + (R > KR ? R + 21.0f + (R - KR) * 0.2f : 48.0f - (KR - R) * 1.4f), w);
         return k;
     };
     /* a lever: its slot printed with the panel, its positions' names (or wave symbols) beside it, its name below */
     auto lever = [&](std::function<RP *()> t, const juce::String &tipName, const juce::String &lbl, float cx, float cy, std::vector<std::pair<juce::String, int>> v,
-                     float nameW = 46.0f, bool waves = false, float w = 74.0f) {
+                     float ext = 0.0f, bool waves = false, float w = 86.0f) {
         std::vector<int> vals;
         for (auto &q : v)
             vals.push_back(q.second);
         auto *l = add<Lever>(*this, t, vals, tipName);
+        /* the slot and the names beside it stand in the middle of their column together (ext: how far the names reach) */
+        const float mid = cx;
+        if (ext <= 0.0f)
+            for (auto &q : v)
+                ext = juce::jmax(ext, 14.0f + (waves ? 17.0f : textWidth(font(Face::title, LP).withExtraKerningFactor(0.045f), q.first)));
+        cx = std::round(mid - (ext - 9.0f) * 0.5f);
         const float h = Lever::slotH(vals.size());
         l->setBounds(juce::Rectangle<float>(44.0f, h + 40.0f).withCentre({cx, cy}).toNearestInt());
         slots.push_back({{cx, cy}, h});
@@ -975,10 +981,10 @@ void Panel::build()
             if (waves)
                 legends.push_back({{}, {cx + 14.0f, y - 5.0f, 17.0f, 10.0f}, 0.0f, v[i].second == W_SQR ? 3 : v[i].second == W_TRI ? 0 : 1});
             else
-                legends.push_back({v[i].first, {cx + 14.0f, y - 8.0f, nameW, 16.0f}, LP, -1, J::centredLeft});
+                legends.push_back({v[i].first, {cx + 14.0f, y - 8.0f, 60.0f, 16.0f}, LP, -1, J::centredLeft});
         }
         if (lbl.isNotEmpty())
-            legend(lbl, cx, cy + 48.0f, w);
+            legend(lbl, mid, cy + 48.0f, w);
         return l;
     };
     /* keys: a row of them in one slot, its name in a line above, each key's name below it */
@@ -1011,10 +1017,11 @@ void Panel::build()
     };
     /* an octave switch: the lever and its LEDs, as on the hardware */
     auto octave = [&](int p, const juce::String &tipName, float cx, float cy) {
-        lever(P(p), tipName, "OCTAVE", cx, cy, {{"", 3}, {"", 2}, {"", 1}, {"", 0}}, 10.0f);
+        lever(P(p), tipName, "OCTAVE", cx, cy, {{"", 3}, {"", 2}, {"", 1}, {"", 0}}, 43.0f);
+        cx = std::round(cx - 17.0f);              /* (as the lever moved) */
         static const char *const N[4] = {"2'", "4'", "8'", "16'"};
         for (int i = 0; i < 4; i++) {
-            const float y = cy + ((float)i - 1.5f) * 15.0f;
+            const float y = cy + ((float)i - 1.5f) * 16.0f;
             auto *l = add<Led>([this, part, p, i] { return proc.value(part(), p) == 3 - i; });
             l->setBounds(juce::Rectangle<float>(34.0f, 34.0f).withCentre({cx + 20.0f, y}).toNearestInt());
             legends.push_back({N[i], {cx + 29.0f, y - 8.0f, 22.0f, 16.0f}, LP, -1, J::centredLeft});
@@ -1026,160 +1033,155 @@ void Panel::build()
         sections.push_back({{x0, y0, x1 - x0, y1 - y0}, {tx - tw * 0.5f, ty - 11.0f, tw, 22.0f}});
     };
 
+    /* The upper part stands on one grid: every column COL wide, every section a whole number of them (the EGs four and a
+     * half, so that the LFO's five fit under their four), each control in the middle of its column, each name in the
+     * middle of what it names. */
+    constexpr float COL = 87.0f, X0 = 150.0f;
+    constexpr float XV = X0 + 3.0f * COL, XM = XV + 6.0f * COL, XF = XM + COL, XE = XF + 3.0f * COL, XX = XE + 4.5f * COL, XL = XX + 3.0f * COL, XR = XL + COL;
+    auto col = [](float x0, float i) { return x0 + COL * (i + 0.5f); };
+    auto area = [&](float x0, float x1, float tx, float ty) {
+        section(x0, 22.0f, x1, MIDY, tx, ty - TITLE, 90.0f);
+        if (x1 < XR)
+            rule(x1, TOPY, BOTY);
+    };
+
+    /* ---- the wheels: as tall as the rows beside them */
+    for (int m = 0; m < 2; m++) {
+        const float x = 63.0f + 49.0f * (float)m;
+        auto *w = add<Wheel>(*this, m == 1);
+        w->setBounds(juce::Rectangle<float>(42.0f, 204.0f).withCentre({x, R2}).toNearestInt());
+        legend(m ? "MOD" : "PITCH", x, R2 + 120.0f, 50.0f);
+    }
+
     /* ---- MASTER, TIMBRE */
-    knob(Gp(G_VOLUME), "VOLUME", "MASTER", 108.0f, R1);
-    knob(P(P_PORTA), "PORTAMENTO", "PORTAMENTO", 226.0f, R1, KR, 100.0f);
-    knob(Gp(G_BALANCE), "BALANCE", "MAIN / SUB", 108.0f, R2);
-    knob(Gp(G_SPREAD), "VOICE SPREAD", "SPREAD", 226.0f, R2);
-    title("TIMBRE", 120.0f, R3, 100.0f);
-    lever(Gp(G_TYPE), "TIMBRE TYPE", "TYPE", 74.0f, R3, {{"SPLIT", TT_SPLIT}, {"XFADE", TT_XFADE}, {"LAYER", TT_LAYER}});
-    lever(Gp(G_EDIT), "PANEL", "PANEL", 146.0f, R3, {{"MAIN", 0}, {"SUB", 1}}, 34.0f);
-    knob(P(P_VDEPTH), "VOICE MODE DEPTH", "DEPTH", 232.0f, R3);
-    rule(284.0f, TOPY, BOTY);
-    section(46.0f, 26.0f, 284.0f, MIDY, 120.0f, R3 - 54.0f, 80.0f);
+    knob(Gp(G_VOLUME), "VOLUME", "MASTER", col(X0, 0.25f), R1);
+    knob(P(P_PORTA), "PORTAMENTO", "PORTAMENTO", col(X0, 1.75f), R1, KR, 104.0f);
+    knob(Gp(G_BALANCE), "BALANCE", "MAIN / SUB", col(X0, 0.25f), R2);
+    knob(Gp(G_SPREAD), "VOICE SPREAD", "SPREAD", col(X0, 1.75f), R2);
+    title("TIMBRE", col(X0, 1), R3, 100.0f);
+    lever(Gp(G_TYPE), "TIMBRE TYPE", "TYPE", col(X0, 0), R3, {{"SPLIT", TT_SPLIT}, {"XFADE", TT_XFADE}, {"LAYER", TT_LAYER}});
+    lever(Gp(G_EDIT), "PANEL", "PANEL", col(X0, 1), R3, {{"MAIN", 0}, {"SUB", 1}});
+    knob(P(P_VDEPTH), "VOICE MODE DEPTH", "DEPTH", col(X0, 2), R3);
+    area(X0, XV, col(X0, 1), R3);
 
     /* ---- VCO 1, VCO 2, MULTI ENGINE, MODULATION */
-    const float xw = 312.0f, xo = 378.0f, xp = 482.0f, xs = 572.0f, xm = 660.0f, xi = 768.0f;
-    title("VCO 1", 527.0f, R1);
-    title("VCO 2", 527.0f, R2);
-    title("MULTI ENGINE", 527.0f, R3);
-    title("MODULATION", 726.0f, R1);
+    title("VCO 1", col(XV, 1.5f), R1);
+    title("VCO 2", col(XV, 1.5f), R2);
+    title("MULTI ENGINE", col(XV, 2.5f), R3);
+    title("MODULATION", col(XV, 4.5f), R1);
+    const float ewave = 42.0f, emod = 50.0f;      /* (a column's levers stand in one line, whatever their names' lengths) */
     for (int o = 0; o < 2; o++) {
         const float y = o ? R2 : R1;
         const juce::String n = o ? "VCO 2 " : "VCO 1 ";
         const int b = o ? P_V2_WAVE : P_V1_WAVE;
-        lever(P(b), n + "WAVE", "WAVE", xw, y, {{"", W_SQR}, {"", W_TRI}, {"", W_SAW}}, 20.0f, true);
-        octave(b + 1, n + "OCTAVE", xo, y);
-        knob(P(b + 2), n + "PITCH", "PITCH", xp, y);
-        knob(P(b + 3), n + "SHAPE", "SHAPE", xs, y);
+        lever(P(b), n + "WAVE", "WAVE", col(XV, 0), y, {{"", W_SQR}, {"", W_TRI}, {"", W_SAW}}, ewave, true);
+        octave(b + 1, n + "OCTAVE", col(XV, 1), y);
+        knob(P(b + 2), n + "PITCH", "PITCH", col(XV, 2), y);
+        knob(P(b + 3), n + "SHAPE", "SHAPE", col(XV, 3), y);
     }
-    lever(P(P_PEG_TGT), "PITCH EG", "PITCH EG", xm, R1, {{"VCO 2", 0}, {"VCO 1+2", 1}, {"ALL", 2}}, 54.0f);
-    knob(P(P_PEG_INT), "PITCH EG INT", "INT", xi, R1);
-    lever(P(P_SYNCRING), "SYNC / RING", "SYNC / RING", xm, R2, {{"RING", SR_RING}, {"OFF", SR_OFF}, {"SYNC", SR_SYNC}}, 40.0f, false, 86.0f);
-    knob(P(P_XMOD), "CROSS MOD", "CROSS MOD", xi, R2);
-    lever(P(P_M_ENGINE), "MULTI ENGINE", "TYPE", xw, R3, {{"NOISE", M_NOISE}, {"VPM", M_VPM}, {"USR", M_USR}}, 38.0f)->then = [this](int) { message("MULTI  " + multiName()); };
-    octave(P_M_OCT, "MULTI OCTAVE", xo + 12.0f, R3);
+    lever(P(P_PEG_TGT), "PITCH EG", "PITCH EG", col(XV, 4), R1, {{"VCO 2", 0}, {"VCO 1+2", 1}, {"ALL", 2}}, emod);
+    knob(P(P_PEG_INT), "PITCH EG INT", "INT", col(XV, 5), R1);
+    lever(P(P_SYNCRING), "SYNC / RING", "SYNC / RING", col(XV, 4), R2, {{"RING", SR_RING}, {"OFF", SR_OFF}, {"SYNC", SR_SYNC}}, emod);
+    knob(P(P_XMOD), "CROSS MOD", "CROSS MOD", col(XV, 5), R2);
+    lever(P(P_M_ENGINE), "MULTI ENGINE", "TYPE", col(XV, 0), R3, {{"NOISE", M_NOISE}, {"VPM", M_VPM}, {"USR", M_USR}}, ewave)->then = [this](int) { message("MULTI  " + multiName()); };
+    octave(P_M_OCT, "MULTI OCTAVE", col(XV, 1), R3);
     {
         auto *s = add<Seg>(*this);
-        s->setBounds(juce::Rectangle<float>(168.0f, 44.0f).withCentre({540.0f, R3}).toNearestInt());
-        knob([s] { return s->param(); }, "MULTI TYPE", "SELECT", 672.0f, R3);
+        s->setBounds(juce::Rectangle<float>(152.0f, 44.0f).withCentre({col(XV, 2.5f), R3}).toNearestInt());
+        knob([s] { return s->param(); }, "MULTI TYPE", "SELECT", col(XV, 4), R3);
     }
-    knob(P(P_M_SHAPE), "MULTI SHAPE", "SHAPE", xi, R3);
-    rule(820.0f, TOPY, BOTY);
-    section(284.0f, 26.0f, 820.0f, MIDY, 527.0f, R1 - 54.0f, 80.0f);
+    knob(P(P_M_SHAPE), "MULTI SHAPE", "SHAPE", col(XV, 5), R3);
+    area(XV, XM, col(XV, 1.5f), R1);
 
     /* ---- MIXER */
-    title("MIXER", 873.0f, R1);
-    knob(P(P_MIX_1), "VCO 1 LEVEL", "VCO 1", 873.0f, R1);
-    knob(P(P_MIX_2), "VCO 2 LEVEL", "VCO 2", 873.0f, R2);
-    knob(P(P_MIX_M), "MULTI LEVEL", "MULTI", 873.0f, R3);
-    rule(926.0f, TOPY, BOTY);
-    section(820.0f, 26.0f, 926.0f, MIDY, 873.0f, R1 - 54.0f, 70.0f);
+    title("MIXER", col(XM, 0), R1, 84.0f);
+    knob(P(P_MIX_1), "VCO 1 LEVEL", "VCO 1", col(XM, 0), R1);
+    knob(P(P_MIX_2), "VCO 2 LEVEL", "VCO 2", col(XM, 0), R2);
+    knob(P(P_MIX_M), "MULTI LEVEL", "MULTI", col(XM, 0), R3);
+    area(XM, XF, col(XM, 0), R1);
 
     /* ---- FILTER */
-    title("FILTER", 1074.0f, R1, 80.0f);
-    knob(P(P_CUTOFF), "CUTOFF", "CUTOFF", 1074.0f, R1 + 12.0f, KRB);
-    knob(P(P_RESO), "RESONANCE", "RESONANCE", 1016.0f, R2 + 20.0f);
-    knob(P(P_EGINT), "EG INT", "EG INT", 1132.0f, R2 + 20.0f);
-    lever(P(P_DRIVE), "DRIVE", "DRIVE", 966.0f, R3, {{"100", 2}, {"50", 1}, {"0%", 0}}, 28.0f);
-    lever(P(P_LOWCUT), "LOW CUT", "LOW CUT", 1054.0f, R3, {{"ON", 1}, {"OFF", 0}}, 28.0f);
-    lever(P(P_KEYTRK), "KEYTRACK", "KEYTRACK", 1146.0f, R3, {{"100", 2}, {"50", 1}, {"0%", 0}}, 28.0f, false, 80.0f);
-    rule(1220.0f, TOPY, BOTY);
-    section(926.0f, 26.0f, 1220.0f, MIDY, 1074.0f, R1 - 54.0f, 76.0f);
+    title("FILTER", col(XF, 1), R1, 80.0f);
+    knob(P(P_CUTOFF), "CUTOFF", "CUTOFF", col(XF, 1), R1 + 15.0f, KRB);
+    knob(P(P_RESO), "RESONANCE", "RESONANCE", col(XF, 0.25f), R2);
+    knob(P(P_EGINT), "EG INT", "EG INT", col(XF, 1.75f), R2);
+    lever(P(P_DRIVE), "DRIVE", "DRIVE", col(XF, 0), R3, {{"100", 2}, {"50", 1}, {"0%", 0}});
+    lever(P(P_LOWCUT), "LOW CUT", "LOW CUT", col(XF, 1), R3, {{"ON", 1}, {"OFF", 0}});
+    lever(P(P_KEYTRK), "KEYTRACK", "KEYTRACK", col(XF, 2), R3, {{"100", 2}, {"50", 1}, {"0%", 0}});
+    area(XF, XE, col(XF, 1), R1);
 
     /* ---- AMP EG, EG, LFO */
-    title("AMP EG", 1414.0f, R1);
-    title("EG", 1414.0f, R2);
-    title("LFO", 1414.0f, R3);
+    const float em = (XE + XX) * 0.5f, c4 = (XX - XE) / 4.0f, c5 = (XX - XE - 4.0f) / 5.0f;
+    title("AMP EG", em, R1);
+    title("EG", em, R2);
+    title("LFO", em, R3);
     const char *EN[4] = {"ATTACK", "DECAY", "SUSTAIN", "RELEASE"};
     for (int i = 0; i < 4; i++) {
-        const float x = 1276.0f + 92.0f * (float)i;
+        const float x = em + c4 * ((float)i - 1.5f);
         knob(P(P_AA + i), "AMP " + juce::String(EN[i]), EN[i], x, R1);
         knob(P(P_EA + i), "EG " + juce::String(EN[i]), EN[i], x, R2);
     }
-    lever(P(P_LFO_WAVE), "LFO WAVE", "WAVE", 1248.0f, R3, {{"", W_SQR}, {"", W_TRI}, {"", W_SAW}}, 20.0f, true);
-    lever(P(P_LFO_MODE), "LFO MODE", "MODE", 1314.0f, R3, {{"BPM", LM_BPM}, {"SLOW", LM_SLOW}, {"FAST", LM_FAST}}, 36.0f);
-    knob(P(P_LFO_RATE), "LFO RATE", "RATE", 1405.0f, R3);
-    knob(P(P_LFO_INT), "LFO INT", "INT", 1485.0f, R3);
-    lever(P(P_LFO_TGT), "LFO TARGET", "TARGET", 1547.0f, R3, {{"CUTOFF", LT_CUTOFF}, {"SHAPE", LT_SHAPE}, {"PITCH", LT_PITCH}}, 46.0f);
-    rule(1606.0f, TOPY, BOTY);
-    section(1220.0f, 26.0f, 1606.0f, MIDY, 1414.0f, R1 - 54.0f, 76.0f);
+    lever(P(P_LFO_WAVE), "LFO WAVE", "WAVE", em - 2.0f * c5, R3, {{"", W_SQR}, {"", W_TRI}, {"", W_SAW}}, 0.0f, true);
+    lever(P(P_LFO_MODE), "LFO MODE", "MODE", em - c5, R3, {{"BPM", LM_BPM}, {"SLOW", LM_SLOW}, {"FAST", LM_FAST}});
+    knob(P(P_LFO_RATE), "LFO RATE", "RATE", em, R3);
+    knob(P(P_LFO_INT), "LFO INT", "INT", em + c5, R3);
+    lever(P(P_LFO_TGT), "LFO TARGET", "TARGET", em + 2.0f * c5, R3, {{"CUTOFF", LT_CUTOFF}, {"SHAPE", LT_SHAPE}, {"PITCH", LT_PITCH}});
+    area(XE, XX, em, R1);
 
     /* ---- MOD EFFECT, DELAY / REVERB, VELOCITY */
-    title("MOD EFFECT", 1716.0f, R1);
-    title("DELAY / REVERB", 1716.0f, R2);
-    title("VELOCITY", 1748.0f, R3);
-    lever(P(P_FXM_ON), "MOD EFFECT", "", 1638.0f, R1, {{"ON", 1}, {"OFF", 0}}, 28.0f);
-    knob(P(P_FXM_SPEED), "MOD EFFECT SPEED", "SPEED", 1719.0f, R1, KR, 70.0f);
-    knob(P(P_FXM_DEPTH), "MOD EFFECT DEPTH", "DEPTH", 1790.0f, R1, KR, 70.0f);
-    lever(P(P_FXD_MODE), "DELAY / REVERB", "", 1638.0f, R2, {{"DELAY", DR_DELAY}, {"OFF", DR_OFF}, {"REV", DR_REVERB}}, 38.0f);
-    knob(P(P_FXD_TIME), "DELAY / REVERB TIME", "TIME", 1719.0f, R2, KR, 70.0f);
-    knob(P(P_FXD_DEPTH), "DELAY / REVERB DEPTH", "DEPTH", 1790.0f, R2, KR, 70.0f);
-    lever(Gp(G_VOICES), "VOICES", "VOICES", 1638.0f, R3, {{"16", 1}, {"8", 0}}, 24.0f);
-    knob(P(P_VEL_EG), "EG VELOCITY", "EG", 1719.0f, R3, KR, 60.0f);
-    knob(P(P_VEL_AMP), "AMP VELOCITY", "AMP", 1790.0f, R3, KR, 60.0f);
-    rule(1832.0f, TOPY, BOTY);
-    section(1606.0f, 26.0f, 1832.0f, MIDY, 1716.0f, R1 - 54.0f, 110.0f);
+    const float efx = 46.0f;
+    title("MOD EFFECT", col(XX, 1), R1);
+    title("DELAY / REVERB", col(XX, 1), R2);
+    title("VELOCITY", col(XX, 1.5f), R3);
+    lever(P(P_FXM_ON), "MOD EFFECT", "", col(XX, 0), R1, {{"ON", 1}, {"OFF", 0}}, efx);
+    knob(P(P_FXM_SPEED), "MOD EFFECT SPEED", "SPEED", col(XX, 1), R1);
+    knob(P(P_FXM_DEPTH), "MOD EFFECT DEPTH", "DEPTH", col(XX, 2), R1);
+    lever(P(P_FXD_MODE), "DELAY / REVERB", "", col(XX, 0), R2, {{"DELAY", DR_DELAY}, {"OFF", DR_OFF}, {"REV", DR_REVERB}}, efx);
+    knob(P(P_FXD_TIME), "DELAY / REVERB TIME", "TIME", col(XX, 1), R2);
+    knob(P(P_FXD_DEPTH), "DELAY / REVERB DEPTH", "DEPTH", col(XX, 2), R2);
+    lever(Gp(G_VOICES), "VOICES", "VOICES", col(XX, 0), R3, {{"16", 1}, {"8", 0}}, efx);
+    knob(P(P_VEL_EG), "EG VELOCITY", "EG", col(XX, 1), R3);
+    knob(P(P_VEL_AMP), "AMP VELOCITY", "AMP", col(XX, 2), R3);
+    area(XX, XL, col(XX, 1), R1);
 
     /* ---- L.F. COMP */
-    title("L.F. COMP", 1874.0f, R1, 84.0f);
+    title("L.F. COMP", col(XL, 0), R1, 84.0f);
     {
         auto *v = add<Vu>(*this);
-        v->setBounds(juce::Rectangle<float>(62.0f, 62.0f).withCentre({1874.0f, R1 + 4.0f}).toNearestInt());
+        v->setBounds(juce::Rectangle<float>(62.0f, 62.0f).withCentre({col(XL, 0), R1}).toNearestInt());
+        vu = v->getBounds().toFloat();
     }
-    knob(Gp(G_LFC_GAIN), "L.F. COMP GAIN", "GAIN", 1874.0f, R2, KR, 70.0f);
-    lever(Gp(G_LFC), "L.F. COMP", "", 1862.0f, R3, {{"ON", 1}, {"OFF", 0}}, 28.0f);
-    section(1832.0f, 26.0f, 1918.0f, MIDY, 1874.0f, R1 - 54.0f, 80.0f);
+    knob(Gp(G_LFC_GAIN), "L.F. COMP GAIN", "GAIN", col(XL, 0), R2);
+    lever(Gp(G_LFC), "L.F. COMP", "", col(XL, 0), R3, {{"ON", 1}, {"OFF", 0}});
+    area(XL, XR, col(XL, 0), R1);
 
-    /* all of it moves right: the wheels stand on its left */
-    const float DX = 96.0f;
-    for (auto &c : comps) {
-        c->setTopLeftPosition(c->getX() + (int)DX, c->getY());
-        if (auto *k = dynamic_cast<Knob *>(c.get()))
-            k->at.x += DX;
-        if (auto *v = dynamic_cast<Vu *>(c.get()))
-            vu = v->getBounds().toFloat();
-    }
-    for (auto &l : legends) l.r.translate(DX, 0.0f);
-    for (auto &q : slots) q.c.x += DX;
-    for (auto &l : lines) l.applyTransform(juce::AffineTransform::translation(DX, 0.0f));
-    for (auto &q : sections) {
-        q.area.translate(DX, 0.0f);
-        q.tab.translate(DX, 0.0f);
-    }
-    for (int m = 0; m < 2; m++) {
-        auto *w = add<Wheel>(*this, m == 1);
-        w->setBounds(juce::Rectangle<float>(42.0f, 188.0f).withCentre({62.0f + 50.0f * (float)m, 228.0f}).toNearestInt());
-        legend(m ? "MOD" : "PITCH", 62.0f + 50.0f * (float)m, 340.0f, 50.0f);
-    }
-
-    /* ================ the strip: SUB, VOICE MODE, ARPEGGIATOR, the display, PROGRAM EDIT, PROGRAM */
-    const float yh = 456.0f;
-    header("VOICE MODE", 226.0f, 456.0f, yh);
-    keys(148.0f, RS, 52.0f, {{"SUB ON", "SUB ON", [this] { proc.setGlobal(G_SUB, proc.gvalue(G_SUB) ? 0 : 1); if (!proc.gvalue(G_SUB)) proc.setGlobal(G_EDIT, 0); },
+    /* ================ the strip: SUB, VOICE MODE, ARPEGGIATOR, the display, PROGRAM EDIT, PROGRAM; the same gap between all */
+    const float yh = RS - 40.0f;
+    header("VOICE MODE", 141.0f, 373.0f, yh);
+    keys(48.0f, RS, 54.0f, {{"SUB ON", "SUB ON", [this] { proc.setGlobal(G_SUB, proc.gvalue(G_SUB) ? 0 : 1); if (!proc.gvalue(G_SUB)) proc.setGlobal(G_EDIT, 0); },
                               [this] { return proc.gvalue(G_SUB) != 0; }, Gp(G_SUB)}});
-    keys(228.0f, RS, 46.0f, {{"VOICE MODE", "SELECT", [this, part] { proc.setValue(part(), P_VMODE, (proc.value(part(), P_VMODE) + 1) % 4); touch("DEPTH", proc.param(part(), P_VDEPTH)); },
+    keys(143.0f, RS, 46.0f, {{"VOICE MODE", "SELECT", [this, part] { proc.setValue(part(), P_VMODE, (proc.value(part(), P_VMODE) + 1) % 4); touch("DEPTH", proc.param(part(), P_VDEPTH)); },
                               {}, P(P_VMODE)}});
     static const char *const VN[4] = {"POLY", "MONO", "UNISON", "CHORD"};
     for (int m = 0; m < 4; m++) {
-        const float x = 303.0f + 45.0f * (float)m;
+        const float x = 216.0f + 45.0f * (float)m;
         auto *b = keyAt({VN[m], "", [this, part, m] { proc.setValue(part(), P_VMODE, m); touch("DEPTH", proc.param(part(), P_VDEPTH)); }, [this, part, m] { return proc.value(part(), P_VMODE) == m; },
                          P(P_VMODE)}, {x - 21.0f, RS - 8.0f, 42.0f, 36.0f});
         b->led = true;
         legend(VN[m], x, RS + 22.0f, 46.0f, LP);
     }
-    section(140.0f, MIDY, 466.0f, 566.0f, 341.0f, yh, 100.0f);
-    header("ARPEGGIATOR", 484.0f, 838.0f, yh);
-    keys(486.0f, RS, 52.0f, {{"ARP ON", "ON", [this, part] { proc.setValue(part(), P_ARP_ON, proc.value(part(), P_ARP_ON) ? 0 : 1); }, [this, part] { return proc.value(part(), P_ARP_ON) != 0; }, P(P_ARP_ON)},
+    section(34.0f, MIDY, 392.0f, MIDY + 160.0f, 257.0f, yh, 100.0f);
+    header("ARPEGGIATOR", 412.0f, 784.0f, yh);
+    keys(414.0f, RS, 47.0f, {{"ARP ON", "ON", [this, part] { proc.setValue(part(), P_ARP_ON, proc.value(part(), P_ARP_ON) ? 0 : 1); }, [this, part] { return proc.value(part(), P_ARP_ON) != 0; }, P(P_ARP_ON)},
                              {"LATCH", "LATCH", [this, part] { proc.setValue(part(), P_ARP_LATCH, proc.value(part(), P_ARP_LATCH) ? 0 : 1); }, [this, part] { return proc.value(part(), P_ARP_LATCH) != 0; }, P(P_ARP_LATCH)}});
-    knob(P(P_ARP_TYPE), "ARP TYPE", "TYPE", 626.0f, RS + 2.0f, KRS, 62.0f);
-    knob(P(P_ARP_RANGE), "ARP RANGE", "RANGE", 688.0f, RS + 2.0f, KRS, 62.0f);
-    knob(P(P_ARP_RATE), "ARP RATE", "RATE", 750.0f, RS + 2.0f, KRS, 62.0f);
-    knob(Gp(G_TEMPO), "TEMPO", "TEMPO", 812.0f, RS + 2.0f, KRS, 62.0f);
-    section(476.0f, MIDY, 848.0f, 566.0f, 661.0f, yh, 110.0f);
+    knob(P(P_ARP_TYPE), "ARP TYPE", "TYPE", 558.0f, RS, KRS, 66.0f);
+    knob(P(P_ARP_RANGE), "ARP RANGE", "RANGE", 626.0f, RS, KRS, 66.0f);
+    knob(P(P_ARP_RATE), "ARP RATE", "RATE", 694.0f, RS, KRS, 66.0f);
+    knob(Gp(G_TEMPO), "TEMPO", "TEMPO", 762.0f, RS, KRS, 66.0f);
+    section(402.0f, MIDY, 800.0f, MIDY + 160.0f, 598.0f, yh, 110.0f);
     {
         auto *o = add<Oled>(*this);
-        auto r = juce::Rectangle<float>(464.0f, 128.0f).withCentre({1096.0f, 496.0f});
+        auto r = juce::Rectangle<float>(464.0f, 128.0f).withCentre({1055.0f, RS});
         o->setBounds(r.toNearestInt());
         for (int i = 0; i < NCELLS; i++) {
             auto *c = new Cell(*this, i);
@@ -1191,14 +1193,14 @@ void Panel::build()
             c->setBounds(juce::Rectangle<float>(13.0f + cw * (float)(i % 4), 32.0f + ch * (float)(i / 4), cw, ch - 1.0f).toNearestInt());
         }
     }
-    header("PROGRAM EDIT", 1354.0f, 1798.0f, yh);
+    header("PROGRAM EDIT", 1326.0f, 1770.0f, yh);
     static const char *const PN[8] = {"PLAY", "VOICE", "WHEEL", "LFO", "MULTI", "MOD FX", "DLY/REV", "GLOBAL"};
     std::vector<K> pk;
     for (int i = 0; i < 8; i++)
         pk.push_back({juce::String("PAGE ") + PN[i], PN[i], [this, i] { setPage(i); }, [this, i] { return pageNow == i; }, {}});
-    keys(1356.0f, RS, 55.0f, pk);
-    header("PROGRAM", 1814.0f, 2016.0f, yh);
-    keys(1816.0f, RS, 49.5f, {{"PREV", "PREV", [this] { stepProgram(-1); }, {}, {}}, {"NEXT", "NEXT", [this] { stepProgram(1); }, {}, {}}, {"WRITE", "WRITE", [this] { writeDialog(); }, {}, {}},
+    keys(1328.0f, RS, 55.0f, pk);
+    header("PROGRAM", 1809.0f, 2011.0f, yh);
+    keys(1811.0f, RS, 49.5f, {{"PREV", "PREV", [this] { stepProgram(-1); }, {}, {}}, {"NEXT", "NEXT", [this] { stepProgram(1); }, {}, {}}, {"WRITE", "WRITE", [this] { writeDialog(); }, {}, {}},
                               {"PANIC", "PANIC", [this] { proc.command(VorspielProcessor::C_PANIC); message("ALL NOTES OFF"); }, {}, {}}});
 }
 
@@ -1237,7 +1239,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     for (auto &r : keyRows)
         drawKeySlot(g, r);
     drawVuFace(g, vu.getCentre(), vu.getWidth() * 0.5f - 2.0f);
-    /* the knobs, the far ones first: a near one stands before its shadow */
+    /* the knobs */
     std::vector<Knob *> kn;
     for (auto *c : getChildren())
         if (auto *k = dynamic_cast<Knob *>(c))
@@ -1247,8 +1249,8 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     for (auto *k : kn)
         drawKnobBody(g, k->at, k->R, seed++);
     /* the foot: the maker to the left, the name to the right */
-    drawTag(g, {58.0f, 604.0f, 132.0f, 26.0f});
-    drawWordmark(g, {1790.0f, 588.0f, 224.0f, 42.0f}, "vorspiel", "POLYPHONIC SYNTHESIZER");
+    drawTag(g, {48.0f, 673.0f, 132.0f, 26.0f});
+    drawWordmark(g, {1787.0f, 656.0f, 224.0f, 42.0f}, "vorspiel", "POLYPHONIC SYNTHESIZER");
 }
 
 void Panel::paint(juce::Graphics &g)
@@ -1311,7 +1313,7 @@ VorspielEditor::VorspielEditor(VorspielProcessor &p) : AudioProcessorEditor(&p),
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
     help.withManual(kManual, "VORSPIEL");
     addAndMakeVisible(help);
-    help.place(0.5320f, 0.9270f, 0.0150f);   /* ? and Ko-fi: under the display's middle, level with the tag */
+    help.place(0.5029f, 0.9400f, 0.0150f);   /* ? and Ko-fi: under the display's middle, level with the tag */
     swtd::fitToScreen(*this);
     tips.setFinder([](juce::Component &c, juce::Point<int>) -> swtd::Found {
         if (auto *k = dynamic_cast<Knob *>(&c))
@@ -1350,7 +1352,7 @@ void VorspielEditor::resized()
 {
     if (welcomeCard != nullptr)
         welcomeCard->setBounds(getLocalBounds());
-    help.place(0.5320f, 0.9270f, 0.0150f);
+    help.place(0.5029f, 0.9400f, 0.0150f);
     float s = (float)getWidth() / (float)VorspielPanel::W;
     zoom.resized();
     if (!sized)

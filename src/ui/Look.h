@@ -12,8 +12,8 @@ namespace vsui
 {
 namespace col
 {
-const juce::Colour panel{0xff131315}, legend{0xffeeeeec}, dim{0xffa2a2a4}, line{0xffc9cacc}, glow{0xffff2c38}, orange{0xffff4a52},
-    cyan{0xffff4a52}, oledBg{0xff030304}, oled{0xffe2ecf6};   /* (cyan, orange: the names the shared parts ask for) */
+const juce::Colour panel{0xff131315}, legend{0xffeeeeec}, dim{0xffa2a2a4}, line{0xffc9cacc}, glow{0xff1fd0f4}, orange{0xff4adcf6},
+    cyan{0xff4adcf6}, oledBg{0xff030304}, oled{0xffe2ecf6};   /* (cyan, orange: the names the shared parts ask for) */
 }
 enum class Face { label, title, logo, mono };
 
@@ -37,6 +37,7 @@ public:
 
 /* a knob: c the middle of its place on the panel, R its radius. The body stands still (printed with the panel), the
  * line turns (pos 0..1) */
+constexpr float KNOB_OUT = 1.13f;                /* (the grip's edge, in the knob's R) */
 juce::Point<float> knobTop(juce::Point<float> c, float R);
 void drawKnobBody(juce::Graphics &, juce::Point<float> c, float R, int seed);
 void drawKnobLine(juce::Graphics &, juce::Point<float> c, float R, float pos);
