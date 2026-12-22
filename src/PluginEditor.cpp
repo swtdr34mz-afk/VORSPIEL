@@ -1036,8 +1036,8 @@ void Panel::build()
     /* The upper part stands on one grid: every column COL wide, every section a whole number of them (the EGs four and a
      * half, so that the LFO's five fit under their four), each control in the middle of its column, each name in the
      * middle of what it names. */
-    constexpr float COL = 87.0f, X0 = 150.0f;
-    constexpr float XV = X0 + 3.0f * COL, XM = XV + 6.0f * COL, XF = XM + COL, XE = XF + 3.0f * COL, XX = XE + 4.5f * COL, XL = XX + 3.0f * COL, XR = XL + COL;
+    static constexpr float COL = 87.0f, X0 = 150.0f;
+    static constexpr float XV = X0 + 3.0f * COL, XM = XV + 6.0f * COL, XF = XM + COL, XE = XF + 3.0f * COL, XX = XE + 4.5f * COL, XL = XX + 3.0f * COL, XR = XL + COL;
     auto col = [](float x0, float i) { return x0 + COL * (i + 0.5f); };
     auto area = [&](float x0, float x1, float tx, float ty) {
         section(x0, 22.0f, x1, MIDY, tx, ty - TITLE, 90.0f);
