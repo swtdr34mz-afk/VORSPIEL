@@ -9,4 +9,4 @@ Download: https://swtdr34mz-afk.github.io
 
 VORSPIEL is its own instrument, a simulation, not an emulator. Unofficial and independent - not affiliated with Korg.
 
-License: MPL-2.0. JUCE is used under the AGPLv3.
+License: MPL-2.0

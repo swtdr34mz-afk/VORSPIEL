@@ -1,3 +1,10 @@
 # Changes
 
 ## Unreleased
+- [major] The first version: a 16-voice polysynth in the spirit of the Korg prologue
+- Two oscillators with SHAPE, pitch EG, sync, ring and cross mod; the digital MULTI ENGINE with 4 noises, 16 FM types and 8 oscillators of its own
+- Two-pole filter with DRIVE, LOW CUT and KEYTRACK; an LFO that runs up to 2.8 kHz
+- POLY, MONO, UNISON and CHORD with one DEPTH knob; an arpeggiator on the song's grid
+- LOW SPLIT: the low keys one or two octaves down, with their own level
+- Two timbres at once: layer, crossfade over the keys, or split - each with its own effects
+- 27 chorus, ensemble, phaser and flanger kinds, 12 delays, 10 reverbs, and the L.F. COMP with its meter
