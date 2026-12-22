@@ -1,10 +1,11 @@
 /* SPDX-License-Identifier: MPL-2.0
  * Copyright (C) 2026 swtdr34mz (VORSPIEL) */
-/* The editor: VORSPIEL's front panel, drawn at 1960 x 668 and scaled to the window (drag the corner). The panel
+/* The editor: VORSPIEL's front panel, drawn at 2060 x 668 and scaled to the window (drag the corner). The panel
  * follows the prologue-16's: three rows of controls from the MASTER column over the oscillators, the mixer, the
  * filter, the envelopes and the LFO to the effects and the L.F. COMP with its meter, thin lines between the sections;
- * below them the voice modes, the arpeggiator, the display with its PROGRAM EDIT pages, the programs. Black brushed
- * aluminium, oak cheeks, chrome levers, everything that lights in amber. */
+ * below them the voice modes, the arpeggiator, the display with its PROGRAM EDIT pages, the programs. Black hairline
+ * aluminium, narrow orange-red wooden cheeks, tall
+ * black knobs without a scale, chrome levers, flat smoked keys, red light. */
 #pragma once
 #include "TipsText.h"
 #include "ManualText.h"
@@ -18,7 +19,7 @@ namespace swtdkeep { struct Face { juce::Image img; float scale = 0; }; }   /* t
 class VorspielPanel : public juce::Component, private juce::Timer
 {
 public:
-    static constexpr int W = 1960, H = 668;
+    static constexpr int W = 2060, H = 668;
     enum Page { PG_PLAY, PG_VOICE, PG_WHEEL, PG_LFO, PG_MULTI, PG_MODFX, PG_DELAY, PG_GLOBAL, NPAGES };
     static constexpr int NCELLS = 8;
     explicit VorspielPanel(VorspielProcessor &);
@@ -66,8 +67,8 @@ private:
     std::vector<Slot> slots;
     std::vector<juce::Line<float>> lines;        /* the print between the sections */
     std::vector<szoom::Section> sections;
-    std::vector<juce::Point<float>> played;      /* (the knobs turned most: their wear) */
-    std::vector<juce::Rectangle<float>> vus;
+    std::vector<juce::Rectangle<float>> keyRows;
+    juce::Rectangle<float> vu;
 
     juce::String shownLabel, shownValue, msg;
     swtd::ParamWatch watch;                      /* (MIDI learn, host automation: shown as if turned by hand) */

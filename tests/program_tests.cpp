@@ -67,7 +67,7 @@ int main()
         for (int i = 0; i < 3; i++) {
             std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditor());
             auto area = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea;
-            CHECK(ed->getWidth() <= juce::jmin(1960, area.getWidth()) && ed->getHeight() <= area.getHeight(), "window %d x %d", ed->getWidth(), ed->getHeight());
+            CHECK(ed->getWidth() <= juce::jmin(2060, area.getWidth()) && ed->getHeight() <= area.getHeight(), "window %d x %d", ed->getWidth(), ed->getHeight());
         }
     }
     for (auto n : {"zz test layer", "zz test single"})

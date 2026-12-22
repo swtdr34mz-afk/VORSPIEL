@@ -7,7 +7,9 @@ lokal grün (Linux), Adress-/UB-Sanitizer sauber.
 - `dsp/Engine.*` Stimme, Voice Modes, Arp, zwei Timbres (je eigene Effekte) · `dsp/Multi.h` MULTI ENGINE ·
   `dsp/Fx.h` MOD, DELAY/REVERB, L.F. COMP · `dsp/Params.*` alle Parameter (IDs nach dem Release nie ändern)
 - Oberfläche: `src/PluginEditor.cpp` (Knob, Lever, Btn, Seg, Vu, Oled mit 8 Edit-Seiten), Zeichnen in `src/ui/Look.cpp`
-  (gebürstetes Alu, Eiche, `drawLever`, `drawVuFace`). Anordnung nach der Panel-Zeichnung im Owner's Manual.
+  – seit dem Umbau vom 22.12. komplett eigene Bauteile nach den Korg-Fotos (vorher sah es nach Sequential aus): Regler ohne Skala
+  (`drawKnobBody`), Chromhebel, Tastenleisten (`drawKey`), rundes VU, Räder, rotes Licht, Barlow. Keine Teile aus PROBLEM 10/REEVES
+  zurückholen. Anordnung nach der Panel-Zeichnung im Owner's Manual.
 - Bilder: `-DVORSPIEL_SNAPSHOT=ON`, `VorspielShot out.png scale seite [x y w h]` unter xvfb mit großem Bildschirm.
 
 ## Nach Handbuch gebaut
@@ -23,7 +25,7 @@ Bereiche, Schalterstellungen, Typenlisten, LFO-Bereiche (0,05–28 Hz / 0,5–28
 2. Aufnahmen mit C0PYC4T (SOUND MATCH) einarbeiten
 3. Unabhängiger Prüfer (Skill swtdr34mz-plugin-pruefer), pluginval/auval laufen in CI
 4. Homepage: Manual (`tools/manuals/content.py`, danach TipsText.h/ManualText.h von dort), Karte, Icon-Farbe in
-   `common/tools/icon/colours.txt` (#ffa526, VRSPL)
+   `common/tools/icon/colours.txt` (#ff3a44, VRSPL)
 
 ## Gefunden nebenbei
 PROBLEM 10 `Engine.cpp`: `os1.down(os2.down(..), os2.down(..))` – die Reihenfolge der beiden Argumente bestimmt der Compiler.

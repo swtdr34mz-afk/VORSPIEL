@@ -64,6 +64,14 @@ public:
     std::atomic<float> meter{0.0f}, reduction{0.0f}, hostBpm{0.0f};   /* (hostBpm 0: no host tempo, TEMPO counts) */
     std::atomic<float> scope[vs::NSCOPE] = {};   /* (the last of the sound, for the display) */
     std::atomic<int> scopeW{0};
+    std::atomic<float> wheelNow[2] = {};         /* (pitch -1..1, mod 0..1: as last heard, from the keyboard or the panel) */
+    void wheel(bool mod, float v)                /* the panel's own wheels, played like a keyboard's */
+    {
+        auto m = mod ? juce::MidiMessage::controllerEvent(1, 1, juce::jlimit(0, 127, (int)std::lround(v * 127.0f)))
+                     : juce::MidiMessage::pitchWheel(1, juce::jlimit(0, 16383, 8192 + (int)std::lround(v * 8191.0f)));
+        m.setTimeStamp(juce::Time::getMillisecondCounterHiRes() * 0.001);
+        uiMidi.addMessageToQueue(m);
+    }
     juce::MidiKeyboardState keyboardState;
     juce::MidiMessageCollector uiMidi;
     std::atomic<float> uiScale{0.9f};

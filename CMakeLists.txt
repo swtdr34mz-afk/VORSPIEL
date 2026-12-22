@@ -66,14 +66,13 @@ juce_add_plugin(Vorspiel
     BLUETOOTH_PERMISSION_TEXT "VORSPIEL uses Bluetooth to connect Bluetooth MIDI keyboards and controllers.")
 
 juce_add_binary_data(VorspielData SOURCES
-    fonts/FiraSans-SemiBold.ttf
-    fonts/FiraSans-Bold.ttf
-    fonts/FiraSans-ExtraBold.ttf
-    fonts/AnonymousPro-Bold.ttf
-    res/swtdr34mz-tag.png
-    res/knob-vs.png)
+    fonts/Barlow-Medium.ttf
+    fonts/Barlow-SemiBold.ttf
+    fonts/Barlow-Bold.ttf
+    fonts/ShareTechMono-Regular.ttf
+    res/swtdr34mz-tag.png)
 
-set(VS_SOURCES src/PluginProcessor.cpp src/PluginEditor.cpp src/ui/Look.cpp src/ui/Render.cpp dsp/Engine.cpp dsp/Params.cpp dsp/Presets.cpp)
+set(VS_SOURCES src/PluginProcessor.cpp src/PluginEditor.cpp src/ui/Look.cpp dsp/Engine.cpp dsp/Params.cpp dsp/Presets.cpp)
 target_sources(Vorspiel PRIVATE ${VS_SOURCES})
 target_include_directories(Vorspiel PRIVATE dsp src common)
 target_compile_definitions(Vorspiel PUBLIC
