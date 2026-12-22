@@ -38,7 +38,7 @@ void makeFactory()
         {P_EA, 720}, {P_ED, 800}, {P_ES, 560}, {P_ER, 780}, {P_AA, 640}, {P_AD, 700}, {P_AS, 940}, {P_AR, 740},
         {P_LFO_RATE, 260}, {P_LFO_INT, 215}, {P_LFO_TGT, LT_SHAPE}, {P_LFO_OSC, LO_12}, {P_WHEEL_TGT, WT_CUTOFF}, {P_WHEEL_RNG, 30},
         {P_FXM_ON, 1}, {P_FXM_TYPE, 0}, {P_FXM_CHO, 2}, {P_FXM_SPEED, 190}, {P_FXM_DEPTH, 520},
-        {P_FXD_MODE, DR_REVERB}, {P_FXD_REV, 1}, {P_FXD_TIME, 620}, {P_FXD_DEPTH, 330}, {P_VINTAGE, 70}, {P_PGMLVL, -25}});
+        {P_FXD_MODE, DR_REVERB}, {P_FXD_REV, 1}, {P_FXD_TIME, 620}, {P_FXD_DEPTH, 330}, {P_VINTAGE, 70}, {P_PGMLVL, -5}});
     /* a mono bass that talks: the saw with its octave below (the voice mode's sub), VCO 2 synced and thrown by the
        pitch EG for the bite, the filter driven hard */
     make(FACTORY[3], "SIGNATURE Bass", {

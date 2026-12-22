@@ -194,18 +194,22 @@ void valueText(const ParamDef &d, int v, char *out, int n)
 {
     static const char *const NN[] = {"C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"};
     switch (d.kind) {
-    case K_SIGNED: std::snprintf(out, (size_t)n, "%+d", v); break;
+    case K_SIGNED: std::snprintf(out, (size_t)n, v ? "%+d" : "0", v); break;
     case K_CHOICE: std::snprintf(out, (size_t)n, "%s", d.choice[(v < d.lo ? d.lo : v > d.hi ? d.hi : v) - d.lo]); break;
     case K_ONOFF: std::snprintf(out, (size_t)n, "%s", v ? "On" : "Off"); break;
     case K_NOTE: std::snprintf(out, (size_t)n, "%s%d", NN[((v % 12) + 12) % 12], v / 12 - 2); break;   /* (60: C3) */
     case K_CENT: {
         float c = pitchCents(v);
+        if (c == 0.0f) {
+            std::snprintf(out, (size_t)n, "0 ct");
+            break;
+        }
         std::snprintf(out, (size_t)n, std::fabs(c) < 20.0f && c != 0.0f ? "%+.1f ct" : "%+.0f ct", (double)c);
         break;
     }
-    case K_EGPITCH: std::snprintf(out, (size_t)n, "%+.0f ct", (double)pegCents(v)); break;
-    case K_BIPCT: std::snprintf(out, (size_t)n, "%+.0f%%", 100.0 * (double)bipolar(v)); break;
-    case K_PCT: std::snprintf(out, (size_t)n, "%+d%%", v); break;
+    case K_EGPITCH: std::snprintf(out, (size_t)n, std::fabs(pegCents(v)) < 0.5f ? "0 ct" : "%+.0f ct", (double)pegCents(v)); break;
+    case K_BIPCT: std::snprintf(out, (size_t)n, std::fabs(bipolar(v)) < 0.005f ? "0%%" : "%+.0f%%", 100.0 * (double)bipolar(v)); break;
+    case K_PCT: std::snprintf(out, (size_t)n, v ? "%+d%%" : "0%%", v); break;
     case K_DB: std::snprintf(out, (size_t)n, "%+.1f dB", (double)v * 0.1); break;
     default: std::snprintf(out, (size_t)n, "%d", v);
     }

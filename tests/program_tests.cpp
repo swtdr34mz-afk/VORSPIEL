@@ -9,39 +9,69 @@ int main()
 {
     juce::ScopedJuceInitialiser_GUI init;
     VorspielProcessor p;
-    /* reported: LAYER is not saved with the program - a layered program written, a single one loaded turns
-       the layer off, the layered one turns it on again with its B program and split point */
+    /* the SUB timbre, its type, split point and balance travel with a written program; a single one switches it off */
     p.setGlobal(G_EDIT, 0);
-    p.setGlobal(G_VOICES, 1);
-    p.setGlobal(G_MODE, 1);
+    p.setGlobal(G_SUB, 1);
+    p.setGlobal(G_TYPE, TT_SPLIT);
     p.setGlobal(G_SPLIT, 55);
-    p.setValue(1, P_CUTOFF, 33);
+    p.setGlobal(G_BALANCE, 40);
+    p.setValue(1, P_CUTOFF, 333);
     p.setProgramName(1, "PadB");
-    int layered = p.writeProgram(0, "zz test layer");
-    p.setGlobal(G_MODE, 0);
-    int single = p.writeProgram(0, "zz test single");
-    CHECK(layered >= 0 && single >= 0, "could not write");
-    layered = -1;                                /* (the list was sorted again: find it by name) */
+    CHECK(p.writeProgram(0, "zz test layer") >= 0, "could not write");
+    p.setGlobal(G_SUB, 0);
+    CHECK(p.writeProgram(0, "zz test single") >= 0, "could not write");
+    int layered = -1;
     for (int i = 0; i < p.getNumPrograms(); i++)
         if (p.getProgramName(i) == "zz test layer") layered = i;
+    p.setGlobal(G_TYPE, 0);
+    p.setGlobal(G_BALANCE, 64);
     p.setCurrentProgram(layered);
-    CHECK(p.gvalue(G_MODE) == 1, "layered program: mode %d", p.gvalue(G_MODE));
-    CHECK(p.gvalue(G_SPLIT) == 55, "split %d", p.gvalue(G_SPLIT));
-    CHECK(p.value(1, P_CUTOFF) == 33, "B cutoff %d", p.value(1, P_CUTOFF));
-    CHECK(p.programName(1) == "PadB", "B name %s", p.programName(1).toRawUTF8());
+    CHECK(p.gvalue(G_SUB) == 1 && p.gvalue(G_TYPE) == TT_SPLIT && p.gvalue(G_SPLIT) == 55 && p.gvalue(G_BALANCE) == 40, "layer came back as %d %d %d %d",
+          p.gvalue(G_SUB), p.gvalue(G_TYPE), p.gvalue(G_SPLIT), p.gvalue(G_BALANCE));
+    CHECK(p.value(1, P_CUTOFF) == 333, "SUB cutoff %d", p.value(1, P_CUTOFF));
+    CHECK(p.programName(1) == "PadB", "SUB name %s", p.programName(1).toRawUTF8());
     CHECK(!p.edited(0) && !p.edited(1), "loaded counts as edited");
     p.setCurrentProgram(1);                      /* a factory program: single */
-    CHECK(p.gvalue(G_MODE) == 0, "single program left the layer on");
+    CHECK(p.gvalue(G_SUB) == 0, "a single program left SUB on");
     p.setCurrentProgram(layered);
-    CHECK(p.gvalue(G_MODE) == 1, "layer did not come back");
-    p.setGlobal(G_EDIT, 1);                      /* a program loaded into B leaves the layer alone */
+    p.setGlobal(G_EDIT, 1);                      /* a program loaded into SUB leaves MAIN alone */
     p.setCurrentProgram(2);
-    CHECK(p.gvalue(G_MODE) == 1, "loading into B changed the mode");
+    CHECK(p.gvalue(G_SUB) == 1 && p.programName(0) == "zz test layer", "loading into SUB changed MAIN");
     p.setGlobal(G_EDIT, 0);
-    p.setGlobal(G_MODE, 2);
-    CHECK(p.edited(0), "mode change not shown as edited");
+    {   /* the project's state: saved, loaded into a fresh instance, everything the same */
+        p.setValue(0, P_V1_PITCH, 700);
+        juce::MemoryBlock mb;
+        p.getStateInformation(mb);
+        VorspielProcessor q;
+        q.setStateInformation(mb.getData(), (int)mb.getSize());
+        int diff = 0;
+        for (int part = 0; part < 2; part++)
+            for (int i = 0; i < NPARAM; i++) diff += p.value(part, i) != q.value(part, i);
+        for (int g = 0; g < NGLOBAL; g++) diff += p.gvalue(g) != q.gvalue(g);
+        CHECK(diff == 0 && q.programName(0) == p.programName(0), "state: %d differ", diff);
+    }
+    {   /* the INIT program's values are the ones a parameter is born with */
+        p.setCurrentProgram(0);
+        for (int i = 0; i < NPARAM; i++) CHECK(p.value(0, i) == PARAMS[i].def, "init: %s", PARAMS[i].id);
+    }
+    {   /* a CC 74 moves nothing (it is MPE's slide), notes sound through the processor, editor opens and closes */
+        p.setPlayConfigDetails(0, 2, 48000.0, 256);
+        p.prepareToPlay(48000.0, 256);
+        juce::AudioBuffer<float> b(2, 256);
+        juce::MidiBuffer m;
+        m.addEvent(juce::MidiMessage::controllerEvent(1, 74, 3), 0);
+        m.addEvent(juce::MidiMessage::noteOn(1, 60, 0.9f), 0);
+        float pk = 0;
+        for (int i = 0; i < 40; i++) { p.processBlock(b, m); m.clear(); pk = juce::jmax(pk, b.getMagnitude(0, 256)); }
+        CHECK(p.value(0, P_CUTOFF) == 1023 && pk > 0.05f, "cc 74 / note: %d %.3f", p.value(0, P_CUTOFF), pk);
+        for (int i = 0; i < 3; i++) {
+            std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditor());
+            auto area = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea;
+            CHECK(ed->getWidth() <= juce::jmin(1960, area.getWidth()) && ed->getHeight() <= area.getHeight(), "window %d x %d", ed->getWidth(), ed->getHeight());
+        }
+    }
     for (auto n : {"zz test layer", "zz test single"})
-        VorspielProcessor::programFolder().getChildFile(juce::String(n) + ".vs").deleteFile();
+        VorspielProcessor::programFolder().getChildFile(juce::String(n) + ".vorspiel").deleteFile();
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }
