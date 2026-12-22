@@ -288,46 +288,40 @@ struct DlyRevFx {
     }
 };
 
-/* L.F. COMP: the band under ~130 Hz lifted (GAIN) and compressed, then a hair of saturation */
+/* L.F. COMP: the lows lifted (GAIN) and held together by a compressor, then a hair of saturation. The band is split by one
+ * pole only and the lift added to the untouched sound: its phase never turns past a right angle, so more GAIN is always
+ * more, never a dip where the band meets the rest (two poles here made every chord quieter). */
 struct LfComp {
-    float sr = 48000, l1[2] = {}, l2[2] = {}, e = 0, wet = 0, g = 1, redDb = 0;
+    float sr = 48000, lp[2] = {}, e = 0, wet = 0, g = 1, redDb = 0;
     void prepare(float r)
     {
         sr = r;
         clear();
     }
-    void clear() { l1[0] = l1[1] = l2[0] = l2[1] = e = wet = redDb = 0.0f; }
+    void clear() { lp[0] = lp[1] = e = wet = redDb = 0.0f; }
     void run(float *L, float *R, int n, bool on, float gain)
     {
-        const float k = 1.0f - std::exp(-2.0f * PI * 130.0f / sr), kw = 1.0f - std::exp(-1.0f / (0.02f * sr));
-        const float ka = 1.0f - std::exp(-1.0f / (0.006f * sr)), kr = 1.0f - std::exp(-1.0f / (0.13f * sr));
-        const float want = std::pow(10.0f, gain * 14.0f / 20.0f);
-        float red = 0.0f;
+        const float k = 1.0f - std::exp(-2.0f * PI * 140.0f / sr), kw = 1.0f - std::exp(-1.0f / (0.02f * sr));
+        const float ka = 1.0f - std::exp(-1.0f / (0.006f * sr)), kr = 1.0f - std::exp(-1.0f / (0.16f * sr));
+        const float want = std::pow(10.0f, (2.0f + gain * 16.0f) / 20.0f), T = 0.22f;
+        float least = 1.0f;
         for (int i = 0; i < n; i++) {
             wet += ((on ? 1.0f : 0.0f) - wet) * kw;
             g += (want - g) * kw;
-            float *x[2] = {&L[i], &R[i]}, lo[2];
-            for (int c = 0; c < 2; c++) {
-                l1[c] += (*x[c] - l1[c]) * k;
-                l2[c] += (l1[c] - l2[c]) * k;
-                lo[c] = l2[c];
-            }
-            float a = maxf(std::fabs(lo[0]), std::fabs(lo[1])) * g;
+            float *x[2] = {&L[i], &R[i]};
+            for (int c = 0; c < 2; c++)
+                lp[c] += (*x[c] - lp[c]) * k;
+            const float a = maxf(std::fabs(lp[0]), std::fabs(lp[1])) * g;
             e += (a - e) * (a > e ? ka : kr);
-            const float T = 0.22f;
-            float gr = e > T ? std::pow(T / e, 0.78f) : 1.0f;
-            red = maxf(red, 1.0f - gr);
-            for (int c = 0; c < 2; c++) {
-                float y = 0.6f * softT(lo[c] * g * gr * (1.0f / 0.6f));
-                *x[c] += wet * (y - lo[c]);
-            }
+            const float gr = e > T ? std::pow(T / e, 0.6f) : 1.0f;
+            least = std::fmin(least, gr);
+            for (int c = 0; c < 2; c++)
+                *x[c] += wet * (0.8f * softT(lp[c] * g * gr * (1.0f / 0.8f)) - lp[c]);
         }
-        for (int c = 0; c < 2; c++) {
-            l1[c] = flushDn(l1[c]);
-            l2[c] = flushDn(l2[c]);
-        }
+        for (int c = 0; c < 2; c++)
+            lp[c] = flushDn(lp[c]);
         e = flushDn(e);
-        redDb = -20.0f * std::log10(maxf(1.0f - red, 0.01f)) * wet;
+        redDb = -20.0f * std::log10(maxf(least, 0.01f)) * wet;
     }
 };
 } // namespace vs

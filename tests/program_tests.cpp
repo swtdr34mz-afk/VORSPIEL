@@ -70,6 +70,39 @@ int main()
             CHECK(ed->getWidth() <= juce::jmin(2060, area.getWidth()) && ed->getHeight() <= area.getHeight(), "window %d x %d", ed->getWidth(), ed->getHeight());
         }
     }
+    {   /* L.F. COMP on the panel: a click on its switch and a drag of its GAIN arrive, the processor reports the reduction */
+        std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditor());
+        ed->setVisible(true);
+        const float s = (float)ed->getWidth() / 2060.0f;
+        auto press = [&](float x, float y, float dy) {
+            const juce::Point<float> at(x * s, y * s);
+            auto *c = ed->getComponentAt(at);
+            CHECK(c != nullptr && c != ed.get(), "nothing at %.0f %.0f", x, y);
+            if (c == nullptr) return;
+            const auto q = c->getLocalPoint(ed.get(), at);
+            auto src = juce::Desktop::getInstance().getMainMouseSource();
+            const auto now = juce::Time::getCurrentTime();
+            auto ev = [&](juce::Point<float> w) {
+                return juce::MouseEvent(src, w, juce::ModifierKeys::leftButtonModifier, 1.0f, 0.0f, 0.0f, 0.0f, 0.0f, c, c, now, q, now, 1, w != q);
+            };
+            c->mouseDown(ev(q));
+            if (dy != 0.0f) c->mouseDrag(ev(q.translated(0.0f, dy)));
+            c->mouseUp(ev(q.translated(0.0f, dy)));
+        };
+        p.setGlobal(G_LFC, 0);
+        p.setGlobal(G_LFC_GAIN, 512);
+        press(1964.0f, 402.0f, 0.0f);
+        CHECK(p.gvalue(G_LFC) == 1, "the L.F. COMP switch did not turn on");
+        press(1977.0f, 254.0f, -200.0f);
+        CHECK(p.gvalue(G_LFC_GAIN) > 900, "L.F. COMP GAIN %d", p.gvalue(G_LFC_GAIN));
+        juce::AudioBuffer<float> b(2, 256);
+        juce::MidiBuffer m;
+        m.addEvent(juce::MidiMessage::noteOn(1, 36, 0.9f), 0);
+        for (int i = 0; i < 100; i++) { p.processBlock(b, m); m.clear(); }
+        CHECK(p.reduction.load() > 3.0f, "reduction %.2f", p.reduction.load());
+        press(1964.0f, 402.0f, 0.0f);
+        CHECK(p.gvalue(G_LFC) == 0, "the L.F. COMP switch did not turn off");
+    }
     for (auto n : {"zz test layer", "zz test single"})
         VorspielProcessor::programFolder().getChildFile(juce::String(n) + ".vorspiel").deleteFile();
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);

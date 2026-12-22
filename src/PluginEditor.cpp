@@ -393,7 +393,13 @@ public:
     void paint(juce::Graphics &g) override { drawVuNeedle(g, getLocalBounds().toFloat().getCentre(), (float)getWidth() * 0.5f - 2.0f, v); }
     void poll() override
     {
-        const float want = juce::jlimit(0.0f, 1.0f, std::sqrt(panel.proc.reduction.load() / 14.0f));
+        /* (the printed scale: 0 3 6 12 20 dB, a quarter of the way each) */
+        static constexpr float DB[5] = {0.0f, 3.0f, 6.0f, 12.0f, 20.0f};
+        const float d = juce::jlimit(0.0f, 20.0f, panel.proc.reduction.load());
+        int q = 0;
+        while (q < 3 && d > DB[q + 1])
+            q++;
+        const float want = ((float)q + (d - DB[q]) / (DB[q + 1] - DB[q])) * 0.25f;
         const float n = v + (want - v) * 0.28f;  /* (a needle has weight) */
         if (std::fabs(n - shown) > 0.004f) {
             shown = n;
@@ -1224,9 +1230,20 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         g.fillRect(face.withHeight(2.6f));
     }
     drawWear(g, face.reduced(4.0f, 14.0f), 1.0f / jmax(1.0f, sc));
-    g.setColour(col::line.withAlpha(0.60f));
+    /* the knobs */
+    std::vector<Knob *> kn;
+    for (auto *c : getChildren())
+        if (auto *k = dynamic_cast<Knob *>(c))
+            kn.push_back(k);
+    std::stable_sort(kn.begin(), kn.end(), [](Knob *a, Knob *b) { return a->at.y < b->at.y; });
+    for (auto *k : kn)                           /* (all shadows first: none falls on a neighbour or on the print) */
+        drawKnobShadow(g, k->at, k->R);
+    int seed = 1;
+    for (auto *k : kn)
+        drawKnobBody(g, k->at, k->R, seed++);
+    g.setColour(Colour(0xffd6d5cf).withAlpha(0.88f));
     for (auto &l : lines)
-        g.drawLine(l, 0.9f);
+        g.drawLine(l, 1.2f);
     for (auto &l : legends) {
         if (l.icon >= 0) {
             g.setColour(col::legend);
@@ -1239,15 +1256,6 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     for (auto &r : keyRows)
         drawKeySlot(g, r);
     drawVuFace(g, vu.getCentre(), vu.getWidth() * 0.5f - 2.0f);
-    /* the knobs */
-    std::vector<Knob *> kn;
-    for (auto *c : getChildren())
-        if (auto *k = dynamic_cast<Knob *>(c))
-            kn.push_back(k);
-    std::stable_sort(kn.begin(), kn.end(), [](Knob *a, Knob *b) { return a->at.y < b->at.y; });
-    int seed = 1;
-    for (auto *k : kn)
-        drawKnobBody(g, k->at, k->R, seed++);
     /* the foot: the maker to the left, the name to the right */
     drawTag(g, {48.0f, 673.0f, 132.0f, 26.0f});
     drawWordmark(g, {1787.0f, 656.0f, 224.0f, 42.0f}, "vorspiel", "POLYPHONIC SYNTHESIZER");

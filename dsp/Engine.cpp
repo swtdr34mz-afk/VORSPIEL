@@ -1047,7 +1047,7 @@ void Engine::chunk()
     }
     dcL = flushDn(dcL);
     dcR = flushDn(dcR);
-    aout.process(outL, outR, CH, G[G_LFC] == 0);
+    aout.process(outL, outR, CH);
     if (aout.tookNaN())                          /* a NaN somewhere upstream: clear what holds it */
         panic();
     for (int i = 0; i < CH; i++, scopeW = (scopeW + 1) % NSCOPE)

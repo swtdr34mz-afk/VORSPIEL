@@ -340,6 +340,27 @@ int main()
                     CHECK(b < a * 0.7f + 1e-4f, "fx %d/%d full %d runs on: %.4f -> %.4f", m, k, full, a, b);
                 }
     }
+    { /* L.F. COMP: on, the lows come up and the needle has something to show; more GAIN is never less, chords included */
+        makeFactory();
+        const std::vector<std::vector<int>> play = {{36}, {48}, {33, 45, 52, 57}, {60, 64, 67}};
+        for (int f = 0; f < NFACTORY; f++)
+            for (size_t k = 0; k < play.size(); k++) {
+                float lv[4], red = 0.0f, off = 0.0f;
+                for (int m = 0; m < 4; m++) {
+                    Run r;
+                    for (int i = 0; i < NPARAM; i++) r.e->setParam(0, i, FACTORY[f].p[i]);
+                    r.e->setGlobal(G_LFC, m > 0);
+                    r.e->setGlobal(G_LFC_GAIN, m == 3 ? 1023 : m == 2 ? 512 : 0);
+                    for (int n : play[k]) r.e->noteOn(n, 0.8f);
+                    r.go(0.2f);
+                    lv[m] = r.rms(1.0f);
+                    if (m == 0) off = r.e->reduction();
+                    if (m == 3) red = r.e->reduction();
+                }
+                CHECK(lv[1] > lv[0] * 0.99f && lv[2] > lv[1] * 1.1f && lv[3] > lv[2] * 1.05f, "l.f. comp %d/%d: %.3f %.3f %.3f %.3f", f, (int)k, lv[0], lv[1], lv[2], lv[3]);
+                CHECK(off == 0.0f && red > 1.0f, "l.f. comp %d/%d reduction off %.2f full %.2f", f, (int)k, off, red);
+            }
+    }
     { /* random programs by the hundred: always finite, never past -3 dBFS, silent again in the end */
         std::srand(5);
         for (int it = 0; it < 250; it++) {
