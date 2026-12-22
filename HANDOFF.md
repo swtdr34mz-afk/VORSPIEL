@@ -8,7 +8,8 @@ lokal grün (Linux), Adress-/UB-Sanitizer sauber.
   `dsp/Fx.h` MOD, DELAY/REVERB, L.F. COMP · `dsp/Params.*` alle Parameter (IDs nach dem Release nie ändern)
 - Oberfläche: `src/PluginEditor.cpp` (Knob, Lever, Btn, Seg, Vu, Oled mit 8 Edit-Seiten), Zeichnen in `src/ui/Look.cpp`
   – seit dem Umbau vom 22.12. komplett eigene Bauteile nach den Korg-Fotos (vorher sah es nach Sequential aus): Regler ohne Skala
-  (`drawKnobBody`), Chromhebel, Tastenleisten (`drawKey`), rundes VU, cyanes Licht (Wunsch 22.12.), Regler von oben gesehen (keine Seite sichtbar), Barlow. Maßstab ist das Studiofoto vom prologue 16: Panel mattes Anthrazit (55,55,55), matte Kappen mit hellem Rand, EINE Lampe links oben (`LAMP`): alle Schatten fallen nach rechts unten
+  (`drawKnobBody`), Chromhebel, Tastenleisten (`drawKey`), rundes VU, cyanes Licht (Wunsch 22.12.), Regler von oben gesehen (keine Seite sichtbar), Barlow. Regler, Hebel, LEDs und Tasten sind 3D-gerendert (Blender Cycles, `tools/parts/render_parts.py`, `pip install bpy`,
+  Bilder in `res/parts`, gezeichnet mit `drawPart`), nach zwei Fotos vom prologue; nichts davon wieder von Hand zeichnen, das wirkte wie Comic. Maßstab ist das Studiofoto vom prologue 16: Panel mattes Anthrazit (55,55,55), matte Kappen mit hellem Rand, EINE Lampe links oben (`LAMP`): alle Schatten fallen nach rechts unten
   (`drawKnobShadow`), weiße Hebelköpfe, mittelbraunes Holz. Keine Teile aus PROBLEM 10/REEVES
   zurückholen. Anordnung nach der Panel-Zeichnung im Owner's Manual,
   auf einem festen Raster (`Panel::build`: `COL` 87, Reihen 148, Fenster 1960 x 676): Bauteile immer mit `col(Sektion, Spalte)` setzen, nie frei.

@@ -70,6 +70,24 @@ juce_add_binary_data(VorspielData SOURCES
     fonts/Barlow-SemiBold.ttf
     fonts/Barlow-Bold.ttf
     fonts/ShareTechMono-Regular.ttf
+    res/parts/knob0.png
+    res/parts/knob1.png
+    res/parts/knob2.png
+    res/parts/knob3.png
+    res/parts/cutoff.png
+    res/parts/led0.png
+    res/parts/led1.png
+    res/parts/key0.png
+    res/parts/key1.png
+    res/parts/lever2_0.png
+    res/parts/lever2_1.png
+    res/parts/lever3_0.png
+    res/parts/lever3_1.png
+    res/parts/lever3_2.png
+    res/parts/lever4_0.png
+    res/parts/lever4_1.png
+    res/parts/lever4_2.png
+    res/parts/lever4_3.png
     res/swtdr34mz-tag.png)
 
 set(VS_SOURCES src/PluginProcessor.cpp src/PluginEditor.cpp src/ui/Look.cpp dsp/Engine.cpp dsp/Params.cpp dsp/Presets.cpp)

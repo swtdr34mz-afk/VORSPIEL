@@ -228,9 +228,7 @@ public:
     static float slotH(size_t n) { return n > 3 ? 62.0f : n > 2 ? 50.0f : 42.0f; }
     void paint(juce::Graphics &g) override
     {
-        const float n = (float)vals.size();
-        const float t = vals.size() < 2 ? 0.0f : 2.0f * (float)pos / (n - 1.0f) - 1.0f;
-        drawLever(g, getLocalBounds().toFloat().getCentre(), t, slotH(vals.size()) * 0.5f - 8.0f, getX() * 31 + getY() * 17);
+        drawLever(g, getLocalBounds().toFloat().getCentre(), (int)vals.size(), pos, slotH(vals.size()));
     }
     void poll() override
     {
@@ -314,10 +312,19 @@ static void glassOver(juce::Graphics &g, juce::Rectangle<float> r)
     g.fillRect(r);
     g.setGradientFill(ColourGradient(Colours::transparentBlack, r.getX(), r.getBottom() - 8.0f, Colours::black.withAlpha(0.45f), r.getX(), r.getBottom(), false));
     g.fillRect(r);
+    /* the pane's cut edges: dark where it meets the panel, the left and right ones catching the light, thin and uneven */
     g.setColour(Colours::black);
-    g.drawRect(r, 1.2f);
-    g.setColour(col::line.withAlpha(0.42f));
-    g.drawRect(r.reduced(1.2f), 0.7f);
+    g.drawRect(r, 1.0f);
+    auto e = r.reduced(1.3f);
+    ColourGradient v(Colours::white.withAlpha(0.55f), 0.0f, e.getY(), Colours::white.withAlpha(0.12f), 0.0f, e.getBottom(), false);
+    v.addColour(0.35, Colours::white.withAlpha(0.22f));
+    g.setGradientFill(v);
+    g.fillRect(e.getX(), e.getY(), 0.6f, e.getHeight());
+    v = ColourGradient(Colours::white.withAlpha(0.10f), 0.0f, e.getY(), Colours::white.withAlpha(0.42f), 0.0f, e.getBottom(), false);
+    g.setGradientFill(v);
+    g.fillRect(e.getRight() - 0.6f, e.getY(), 0.6f, e.getHeight());
+    g.setColour(Colours::white.withAlpha(0.10f));
+    g.fillRect(e.getX(), e.getY(), e.getWidth(), 0.5f);
 }
 
 class Led : public juce::Component, public Panel::Live
@@ -1227,8 +1234,6 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         if (auto *k = dynamic_cast<Knob *>(c))
             kn.push_back(k);
     std::stable_sort(kn.begin(), kn.end(), [](Knob *a, Knob *b) { return a->at.y < b->at.y; });
-    for (auto *k : kn)                           /* (all shadows first: none falls on a neighbour or on the print) */
-        drawKnobShadow(g, k->at, k->R);
     int seed = 1;
     for (auto *k : kn)
         drawKnobBody(g, k->at, k->R, seed++);
@@ -1242,8 +1247,6 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         } else
             drawLegend(g, l.text, l.r, l.size, l.just);
     }
-    for (auto &q : slots)
-        drawLeverSlot(g, q.c, q.h);
     for (auto &r : keyRows)
         drawKeySlot(g, r);
     drawVuFace(g, vu.getCentre(), vu.getWidth() * 0.5f - 2.0f);
@@ -1269,7 +1272,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         for (auto *c : getChildren())
             if (dynamic_cast<Led *>(c) != nullptr)
                 print.push_back(Rectangle<float>(12.0f, 12.0f).withCentre(c->getBounds().toFloat().getCentre()));
-        drawDust(g, face.reduced(2.0f, 3.0f), parts, print, 760, 26, 4711);
+        drawDust(g, face.reduced(2.0f, 3.0f), parts, print, 620, 14, 4711);
     }
 }
 

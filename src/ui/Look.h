@@ -12,7 +12,7 @@ namespace vsui
 {
 namespace col
 {
-const juce::Colour panel{0xff353534}, legend{0xffeeeeec}, dim{0xffa2a2a4}, line{0xffc9cacc}, glow{0xff1fd0f4}, orange{0xff4adcf6},
+const juce::Colour panel{0xff202021}, legend{0xffe6e6e2}, dim{0xffa2a2a4}, line{0xffc9cacc}, glow{0xff1fd0f4}, orange{0xff4adcf6},
     cyan{0xff4adcf6}, oledBg{0xff030304}, oled{0xffe2ecf6};   /* (cyan, orange: the names the shared parts ask for) */
 }
 enum class Face { label, title, logo, mono };
@@ -40,7 +40,6 @@ public:
 constexpr float KNOB_CAP = 1.06f;                /* (the cap's edge, in the knob's R) */
 constexpr float KNOB_OUT = 1.13f;                /* (the grip's edge, in the knob's R) */
 juce::Point<float> knobTop(juce::Point<float> c, float R);
-void drawKnobShadow(juce::Graphics &, juce::Point<float> c, float R);
 void drawKnobBody(juce::Graphics &, juce::Point<float> c, float R, int seed);
 void drawKnobLine(juce::Graphics &, juce::Point<float> c, float R, float pos);
 /* the slot a row of keys sits in, and one key */
@@ -49,8 +48,7 @@ void drawKey(juce::Graphics &, juce::Rectangle<float> r, bool lit, bool down, bo
 void drawLed(juce::Graphics &, juce::Point<float> c, float size, float level);
 void drawSevenSeg(juce::Graphics &, juce::Rectangle<float> r, const juce::String &text, const bool *dots, int digits = 3);
 /* a lever switch: its slot (printed with the panel), and the chrome lever, t -1 (up) .. 1 (down) */
-void drawLeverSlot(juce::Graphics &, juce::Point<float> c, float h);
-void drawLever(juce::Graphics &, juce::Point<float> c, float t, float reach, int seed);
+void drawLever(juce::Graphics &, juce::Point<float> c, int n, int k, float slotH);
 /* the L.F. COMP's round meter, its needle at 0..1 */
 void drawVuFace(juce::Graphics &, juce::Point<float> c, float R);
 void drawVuNeedle(juce::Graphics &, juce::Point<float> c, float R, float v);
