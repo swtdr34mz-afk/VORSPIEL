@@ -1,5 +1,6 @@
 /* VORSPIEL program tests (the plugin's processor, no editor) */
 #include "PluginProcessor.h"
+#include "SwtdHelp.h"
 #include <cstdio>
 using namespace vs;
 static int fails = 0;
@@ -73,6 +74,9 @@ int main()
     {   /* L.F. COMP on the panel: a click on its switch and a drag of its GAIN arrive, the processor reports the reduction */
         std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditor());
         ed->setVisible(true);
+        for (auto *c : ed->getChildren())        /* "?" and Ko-fi sit under the wheels from the first moment, before any resize */
+            if (dynamic_cast<swtd::HelpButton *>(c) != nullptr || dynamic_cast<swtd::KofiButton *>(c) != nullptr)
+                CHECK((float)c->getBounds().getCentreX() < 0.07f * (float)ed->getWidth(), "a help button at x %d", c->getBounds().getCentreX());
         const float s = (float)ed->getWidth() / 2060.0f;
         auto press = [&](float x, float y, float dy) {
             const juce::Point<float> at(x * s, y * s);
@@ -91,16 +95,16 @@ int main()
         };
         p.setGlobal(G_LFC, 0);
         p.setGlobal(G_LFC_GAIN, 512);
-        press(1964.0f, 402.0f, 0.0f);
+        press(1964.0f, 458.0f, 0.0f);
         CHECK(p.gvalue(G_LFC) == 1, "the L.F. COMP switch did not turn on");
-        press(1977.0f, 254.0f, -200.0f);
+        press(1977.0f, 310.0f, -200.0f);
         CHECK(p.gvalue(G_LFC_GAIN) > 900, "L.F. COMP GAIN %d", p.gvalue(G_LFC_GAIN));
         juce::AudioBuffer<float> b(2, 256);
         juce::MidiBuffer m;
         m.addEvent(juce::MidiMessage::noteOn(1, 36, 0.9f), 0);
         for (int i = 0; i < 100; i++) { p.processBlock(b, m); m.clear(); }
         CHECK(p.reduction.load() > 3.0f, "reduction %.2f", p.reduction.load());
-        press(1964.0f, 402.0f, 0.0f);
+        press(1964.0f, 458.0f, 0.0f);
         CHECK(p.gvalue(G_LFC) == 0, "the L.F. COMP switch did not turn off");
     }
     for (auto n : {"zz test layer", "zz test single"})

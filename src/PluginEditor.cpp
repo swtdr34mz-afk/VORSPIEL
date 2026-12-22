@@ -16,7 +16,8 @@ constexpr float KEYH = 17.0f;                    /* the keys' height */
 constexpr float LS = 13.5f, LP = 11.5f, LT = 14.5f;   /* the legends' size; a switch's positions; the titles */
 constexpr double SHOW_FOR = 1.6;                 /* a touched control's value on the display: seconds */
 /* the three rows of controls (their middles), the strip below */
-constexpr float R1 = 106.0f, R2 = 254.0f, R3 = 402.0f, RS = 560.0f, TOPY = 40.0f, BOTY = 462.0f, MIDY = 478.0f;
+constexpr float R1 = 162.0f, R2 = 310.0f, R3 = 458.0f, RS = 612.0f, TOPY = 96.0f, BOTY = 518.0f, MIDY = 532.0f;
+constexpr float WHEELX = 63.0f, WHEELD = 49.0f;
 constexpr float TITLE = 60.0f;                   /* a title's middle above its row's */
 
 bool hostMenu(juce::Component &c, const juce::MouseEvent &e, juce::RangedAudioParameter *p)
@@ -1046,17 +1047,17 @@ void Panel::build()
     static constexpr float XV = X0 + 3.0f * COL, XM = XV + 6.0f * COL, XF = XM + COL, XE = XF + 3.0f * COL, XX = XE + 4.5f * COL, XL = XX + 3.0f * COL, XR = XL + COL;
     auto col = [](float x0, float i) { return x0 + COL * (i + 0.5f); };
     auto area = [&](float x0, float x1, float tx, float ty) {
-        section(x0, 22.0f, x1, MIDY, tx, ty - TITLE, 90.0f);
+        section(x0, TOPY - 16.0f, x1, MIDY, tx, ty - TITLE, 90.0f);
         if (x1 < XR)
             rule(x1, TOPY, BOTY);
     };
 
-    /* ---- the wheels: as tall as the rows beside them */
+    /* ---- the wheels: from the first row's knobs to the second's; under them, in the third row, "?" and Ko-fi (the editor's) */
     for (int m = 0; m < 2; m++) {
-        const float x = 63.0f + 49.0f * (float)m;
+        const float x = WHEELX + WHEELD * (float)m;
         auto *w = add<Wheel>(*this, m == 1);
-        w->setBounds(juce::Rectangle<float>(42.0f, 204.0f).withCentre({x, R2}).toNearestInt());
-        legend(m ? "MOD" : "PITCH", x, R2 + 120.0f, 50.0f);
+        w->setBounds(juce::Rectangle<float>(42.0f, 206.0f).withCentre({x, (R1 + R2) * 0.5f}).toNearestInt());
+        legend(m ? "MOD" : "PITCH", x, R2 + 48.0f, 50.0f);
     }
 
     /* ---- MASTER, TIMBRE */
@@ -1256,9 +1257,9 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     for (auto &r : keyRows)
         drawKeySlot(g, r);
     drawVuFace(g, vu.getCentre(), vu.getWidth() * 0.5f - 2.0f);
-    /* the foot: the maker to the left, the name to the right */
-    drawTag(g, {48.0f, 673.0f, 132.0f, 26.0f});
-    drawWordmark(g, {1787.0f, 656.0f, 224.0f, 42.0f}, "vorspiel", "POLYPHONIC SYNTHESIZER");
+    /* the name at the upper left, the maker small under the display */
+    drawWordmark(g, {44.0f, 24.0f, 224.0f, 49.0f}, "vorspiel", "POLYPHONIC SYNTHESIZER");
+    drawTag(g, {1055.0f - 45.0f, RS + 73.0f, 90.0f, 18.0f});
 }
 
 void Panel::paint(juce::Graphics &g)
@@ -1321,7 +1322,7 @@ VorspielEditor::VorspielEditor(VorspielProcessor &p) : AudioProcessorEditor(&p),
     setSize((int)std::lround(W * s), (int)std::lround(H * s));
     help.withManual(kManual, "VORSPIEL");
     addAndMakeVisible(help);
-    help.place(0.5029f, 0.9400f, 0.0150f);   /* ? and Ko-fi: under the display's middle, level with the tag */
+    placeHelp();
     swtd::fitToScreen(*this);
     tips.setFinder([](juce::Component &c, juce::Point<int>) -> swtd::Found {
         if (auto *k = dynamic_cast<Knob *>(&c))
@@ -1356,11 +1357,19 @@ VorspielEditor::VorspielEditor(VorspielProcessor &p) : AudioProcessorEditor(&p),
     }
 }
 
+/* "?" and Ko-fi: each under its wheel, in the line of the third row */
+void VorspielEditor::placeHelp()
+{
+    const float w = (float)VorspielPanel::W, h = (float)VorspielPanel::H;
+    help.kofiAt((WHEELX + WHEELD) / w, R3 / h);
+    help.place(WHEELX / w, R3 / h, 0.0150f);
+}
+
 void VorspielEditor::resized()
 {
     if (welcomeCard != nullptr)
         welcomeCard->setBounds(getLocalBounds());
-    help.place(0.5029f, 0.9400f, 0.0150f);
+    placeHelp();
     float s = (float)getWidth() / (float)VorspielPanel::W;
     zoom.resized();
     if (!sized)
