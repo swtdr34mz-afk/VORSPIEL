@@ -327,7 +327,7 @@ void VorspielProcessor::handleMidi(const juce::MidiMessage &m)
         engine.noteOff(n);
     } else if (m.isPitchWheel()) {
         float v = (float)(m.getPitchWheelValue() - 8192) / 8192.0f;
-        if (member) engine.mpeBend(ch, v); else { engine.bend(v); wheelNow[0].store(v); }
+        if (member) engine.mpeBend(ch, v); else engine.bend(v);
     } else if (m.isChannelPressure()) {
         float v = (float)m.getChannelPressureValue() / 127.0f;
         if (member) engine.mpePressure(ch, v); else engine.pressure(v);
@@ -340,10 +340,10 @@ void VorspielProcessor::handleMidi(const juce::MidiMessage &m)
         float v = (float)m.getControllerValue() / 127.0f;
         if (cc == 74 && member) { engine.mpeSlide(ch, v); return; }
         switch (cc) {
-        case 1: engine.modWheel(v); wheelNow[1].store(v); break;
+        case 1: engine.modWheel(v); break;
         case 120: engine.panic(); clearHeld(); break;
         case 123: engine.allOff(); clearHeld(); break;
-        case 121: wheelNow[0].store(0.0f); wheelNow[1].store(0.0f); engine.bend(0.0f); engine.modWheel(0.0f); engine.pressure(0.0f); engine.sustain(false); break;
+        case 121: engine.bend(0.0f); engine.modWheel(0.0f); engine.pressure(0.0f); engine.sustain(false); break;
         default: break;
         }
     } else if (m.isAllNotesOff() || m.isAllSoundOff()) {

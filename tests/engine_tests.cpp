@@ -340,6 +340,44 @@ int main()
                     CHECK(b < a * 0.7f + 1e-4f, "fx %d/%d full %d runs on: %.4f -> %.4f", m, k, full, a, b);
                 }
     }
+    { /* LOW SPLIT: the keys below the point sound 0, 1, 2 octaves down and at their own level, the others as ever; every voice mode lets go of them */
+        makeFactory();
+        CHECK(GLOBALS[G_LOW_NOTE].def == 48 && GLOBALS[G_LOW_OCT].def == 0 && GLOBALS[G_LOW_LEVEL].def == 127, "low split defaults");
+        for (int oct = 0; oct < 3; oct++)
+            for (int key : {47, 48}) {
+                Run r;
+                r.e->setGlobal(G_LOW_OCT, oct);
+                r.e->noteOn(key, 0.8f);
+                r.go(0.05f);
+                const int want = key == 47 ? 47 - 12 * oct : 48;
+                bool any = false;
+                for (int i = 0; i < MAXV; i++)
+                    if (r.e->voiceNote(i) >= 0) { any = true; CHECK(r.e->voiceNote(i) == want, "low split %d key %d plays %d", oct, key, r.e->voiceNote(i)); }
+                CHECK(any, "low split: no voice");
+            }
+        for (int vm = 0; vm < 4; vm++) {
+            Run r;
+            r.e->setParam(0, P_VMODE, vm);
+            r.e->setGlobal(G_LOW_OCT, 2);
+            for (int k : {40, 43, 60}) r.e->noteOn(k, 0.8f);
+            r.go(0.2f);
+            r.e->setGlobal(G_LOW_OCT, 1);        /* (turned while they are held: they must still let go) */
+            r.e->setGlobal(G_LOW_NOTE, 30);
+            for (int k : {40, 43, 60}) r.e->noteOff(k);
+            r.go(6.0f);
+            CHECK(r.go(0.2f) < 1e-3f, "low split, voice mode %d: a note hangs", vm);
+        }
+        auto level = [](int key, int lv) {
+            Run r;
+            r.e->setGlobal(G_LOW_LEVEL, lv);
+            r.e->noteOn(key, 0.8f);
+            r.go(0.3f);
+            return r.rms(0.5f);
+        };
+        const float l0 = level(40, 0), l64 = level(40, 64), l127 = level(40, 127);
+        CHECK(l0 < l127 * 0.01f && l64 < l127 * 0.6f && l64 > l127 * 0.1f, "low split level %.4f %.4f %.4f", l0, l64, l127);
+        CHECK(std::fabs(level(60, 0) - level(60, 127)) < 1e-4f, "low split's level reaches the upper keys");
+    }
     { /* L.F. COMP: on, the lows come up and the needle has something to show; more GAIN is never less, chords included */
         makeFactory();
         const std::vector<std::vector<int>> play = {{36}, {48}, {33, 45, 52, 57}, {60, 64, 67}};

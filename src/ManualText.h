@@ -37,6 +37,8 @@ static const swtd::ManLine kManual[] = {
     { 'R', "L.F. COMP", "Lifts the lows and holds them. The needle shows how much." },
     { 'S', "Program Edit", "" },
     { 'P', "Eight buttons, eight pages on the display. Drag a value, use the wheel, or click a word for its list. The lit button again: back to the program.", "" },
+    { 'S', "Low Split", "" },
+    { 'R', "OCTAVE, SPLIT, LEVEL", "The keys below SPLIT play 0, 1 or 2 octaves lower, as loud as LEVEL says. A bass for the left hand." },
     { 'S', "Programs", "" },
     { 'R', "WRITE", "Saves your sound in Documents/swtdr34mz/VORSPIEL. A SUB timbre is saved with it." },
     { 'P', "Right-click any control for MIDI Learn. SHIFT turns finer, a double-click brings back the default.", "" },

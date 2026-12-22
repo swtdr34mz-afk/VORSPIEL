@@ -54,8 +54,6 @@ void drawLever(juce::Graphics &, juce::Point<float> c, float t, float reach, int
 /* the L.F. COMP's round meter, its needle at 0..1 */
 void drawVuFace(juce::Graphics &, juce::Point<float> c, float R);
 void drawVuNeedle(juce::Graphics &, juce::Point<float> c, float R, float v);
-/* a pitch or mod wheel, pos -1 .. 1 */
-void drawWheel(juce::Graphics &, juce::Rectangle<float> r, float pos);
 void drawLegend(juce::Graphics &, const juce::String &, juce::Rectangle<float>, float size = 12.0f,
                 juce::Justification j = juce::Justification::centred, juce::Colour c = col::legend);
 void drawWordmark(juce::Graphics &, juce::Rectangle<float> r, const juce::String &name, const juce::String &under);

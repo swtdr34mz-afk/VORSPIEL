@@ -68,16 +68,16 @@ int main()
         for (int i = 0; i < 3; i++) {
             std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditor());
             auto area = juce::Desktop::getInstance().getDisplays().getPrimaryDisplay()->userArea;
-            CHECK(ed->getWidth() <= juce::jmin(2060, area.getWidth()) && ed->getHeight() <= area.getHeight(), "window %d x %d", ed->getWidth(), ed->getHeight());
+            CHECK(ed->getWidth() <= juce::jmin(1960, area.getWidth()) && ed->getHeight() <= area.getHeight(), "window %d x %d", ed->getWidth(), ed->getHeight());
         }
     }
     {   /* L.F. COMP on the panel: a click on its switch and a drag of its GAIN arrive, the processor reports the reduction */
         std::unique_ptr<juce::AudioProcessorEditor> ed(p.createEditor());
         ed->setVisible(true);
-        for (auto *c : ed->getChildren())        /* "?" and Ko-fi sit under the wheels from the first moment, before any resize */
+        for (auto *c : ed->getChildren())        /* "?" and Ko-fi sit under the MULTI ENGINE's display from the first moment, before any resize */
             if (dynamic_cast<swtd::HelpButton *>(c) != nullptr || dynamic_cast<swtd::KofiButton *>(c) != nullptr)
-                CHECK((float)c->getBounds().getCentreX() < 0.07f * (float)ed->getWidth(), "a help button at x %d", c->getBounds().getCentreX());
-        const float s = (float)ed->getWidth() / 2060.0f;
+                CHECK(std::abs((float)c->getBounds().getCentreX() - 567.0f / 1960.0f * (float)ed->getWidth()) < 0.02f * (float)ed->getWidth(), "a help button at x %d", c->getBounds().getCentreX());
+        const float s = (float)ed->getWidth() / 1960.0f;
         auto press = [&](float x, float y, float dy) {
             const juce::Point<float> at(x * s, y * s);
             auto *c = ed->getComponentAt(at);
@@ -95,16 +95,31 @@ int main()
         };
         p.setGlobal(G_LFC, 0);
         p.setGlobal(G_LFC_GAIN, 512);
-        press(1964.0f, 402.0f, 0.0f);
+        press(1859.0f, 402.0f, 0.0f);
         CHECK(p.gvalue(G_LFC) == 1, "the L.F. COMP switch did not turn on");
-        press(1977.0f, 254.0f, -200.0f);
+        press(1872.0f, 254.0f, -200.0f);
         CHECK(p.gvalue(G_LFC_GAIN) > 900, "L.F. COMP GAIN %d", p.gvalue(G_LFC_GAIN));
+        /* LOW SPLIT: the key steps 0, -1, -2, 0; its LEDs and both knobs arrive */
+        for (int want : {1, 2, 0}) {
+            press(1259.0f, 616.0f, 0.0f);
+            CHECK(p.gvalue(G_LOW_OCT) == want, "LOW SPLIT octave %d, not %d", p.gvalue(G_LOW_OCT), want);
+        }
+        press(1391.0f, 616.0f, 0.0f);
+        CHECK(p.gvalue(G_LOW_OCT) == 2, "LOW SPLIT's -2");
+        CHECK(p.gvalue(G_LOW_NOTE) == 48, "LOW SPLIT starts at %d", p.gvalue(G_LOW_NOTE));
+        press(1563.0f, 616.0f, -60.0f);
+        CHECK(p.gvalue(G_LOW_NOTE) > 48, "LOW SPLIT point %d", p.gvalue(G_LOW_NOTE));
+        press(1644.0f, 616.0f, 90.0f);
+        CHECK(p.gvalue(G_LOW_LEVEL) < 110, "LOW SPLIT level %d", p.gvalue(G_LOW_LEVEL));
+        p.setGlobal(G_LOW_OCT, 0);
+        p.setGlobal(G_LOW_NOTE, 48);
+        p.setGlobal(G_LOW_LEVEL, 127);
         juce::AudioBuffer<float> b(2, 256);
         juce::MidiBuffer m;
         m.addEvent(juce::MidiMessage::noteOn(1, 36, 0.9f), 0);
         for (int i = 0; i < 100; i++) { p.processBlock(b, m); m.clear(); }
         CHECK(p.reduction.load() > 3.0f, "reduction %.2f", p.reduction.load());
-        press(1964.0f, 402.0f, 0.0f);
+        press(1859.0f, 402.0f, 0.0f);
         CHECK(p.gvalue(G_LFC) == 0, "the L.F. COMP switch did not turn off");
     }
     for (auto n : {"zz test layer", "zz test single"})

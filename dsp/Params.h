@@ -50,7 +50,8 @@ enum Param {
 };
 
 /* global (not in a program) */
-enum Global { G_VOICES, G_SUB, G_TYPE, G_SPLIT, G_BALANCE, G_EDIT, G_TUNE, G_SPREAD, G_LFC, G_LFC_GAIN, G_TEMPO, G_QUALITY, G_VOLUME, NGLOBAL };
+enum Global { G_VOICES, G_SUB, G_TYPE, G_SPLIT, G_BALANCE, G_EDIT, G_TUNE, G_SPREAD, G_LFC, G_LFC_GAIN, G_TEMPO, G_QUALITY, G_VOLUME,
+              G_LOW_OCT, G_LOW_NOTE, G_LOW_LEVEL, NGLOBAL };   /* LOW SPLIT: the keys below NOTE, 0..2 octaves down, at their own level */
 
 /* what the mod wheel moves (PEDAL & WHEEL) */
 enum WheelTgt { WT_LFOINT, WT_CUTOFF, WT_RESO, WT_EGINT, WT_SHAPE1, WT_SHAPE2, WT_SHAPEM, WT_XMOD, WT_PEG, WT_LFORATE, WT_MULTI, NWHEEL };

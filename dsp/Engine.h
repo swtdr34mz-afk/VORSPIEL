@@ -76,7 +76,7 @@ private:
     struct Voice {
         int part = 0, note = -1, key = -1, slot = 0, ch = 0, idx = 0;
         long starts = 0;
-        bool gate = false, sus = false, smOk = false;
+        bool gate = false, sus = false, smOk = false, low = false;   /* (low: a key below LOW SPLIT's point) */
         float vel = 0.0f, kgain = 1.0f;          /* (kgain: XFADE's share by the key) */
         float p = 60.0f, t = 60.0f, gr = 0.0f;   /* pitch now, where it glides to, the glide's speed */
         Osc o1, o2;

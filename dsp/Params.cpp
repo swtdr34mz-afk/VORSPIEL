@@ -44,6 +44,7 @@ const char *const WHEEL_N[] = {"LFO Int", "Cutoff", "Resonance", "EG Int", "Shap
 const char *const VOICES_N[] = {"8", "16"};
 const char *const TYPE_N[] = {"Layer", "Xfade", "Split"};
 const char *const EDIT_N[] = {"Main", "Sub"};
+const char *const LOW_N[] = {"0", "-1", "-2"};
 const char *const QUAL_N[] = {"Eco", "High"};
 } // namespace
 
@@ -148,6 +149,9 @@ const ParamDef GLOBALS[NGLOBAL] = {
     {"tempo", "Tempo", 30, 300, 120, K_NUM, nullptr},
     {"quality", "Quality", 0, 1, 1, K_CHOICE, QUAL_N},
     {"volume", "Volume", 0, 127, 100, K_NUM, nullptr},
+    {"low_oct", "Low Split Octave", 0, 2, 0, K_CHOICE, LOW_N},
+    {"low_note", "Low Split Point", 24, 96, 48, K_NOTE, nullptr},
+    {"low_level", "Low Split Level", 0, 127, 127, K_NUM, nullptr},
 };
 
 /* still for 40 steps round the middle, cent by cent beside it, then in wider steps out to an octave */

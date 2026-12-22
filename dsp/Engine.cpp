@@ -294,15 +294,16 @@ void Engine::playKey(int part, int note, float vel)
     const int16_t *Q = Q_[part];
     evN++;
     const int vm = Q[P_VMODE];
+    const int at = note < G[G_LOW_NOTE] ? std::max(note - 12 * G[G_LOW_OCT], 0) : note;   /* LOW SPLIT: what the key sounds as (the key itself stays the key) */
     if (vm == VM_CHORD) {
         const int8_t *c = CHORDS[chordOf(Q[P_VDEPTH])];
         for (int i = 0; i < 4; i++)
             if (c[i] >= 0)
-                put(part, note, std::min(note + c[i], 127), i, vel, true);
+                put(part, note, std::min(at + c[i], 127), i, vel, true);
     } else if (vm == VM_POLY) {
-        put(part, note, note, 0, vel, true);
+        put(part, note, at, 0, vel, true);
         if (Q[P_VDEPTH] > 0)
-            put(part, note, note, 1, vel, true);
+            put(part, note, at, 1, vel, true);
     } else {
         const bool leg = parts[part].mono >= 0 && Q[P_LEGATO];
         parts[part].mono = note;
@@ -315,7 +316,7 @@ void Engine::playKey(int part, int note, float vel)
             v.slot = k;
             v.kgain = xfade(part, note);
             v.pend = false;
-            startVoice(v, note, vm == VM_MONO ? std::max(note - 12 * k, 0) : note, vel, !leg, true);
+            startVoice(v, note, vm == VM_MONO ? std::max(at - 12 * k, 0) : at, vel, !leg, true);
         }
         for (int k = n; k < c; k++)
             if (V[f + k].key >= 0 && V[f + k].gate)
@@ -414,6 +415,7 @@ void Engine::startVoice(Voice &v, int key, int note, float vel, bool retrig, boo
 {
     const int16_t *Q = Q_[v.part];
     v.key = key;
+    v.low = key < G[G_LOW_NOTE];
     v.note = note;
     v.vel = vel;
     v.ch = noteCh;
@@ -716,6 +718,8 @@ void Engine::voiceChunk(Voice &v, float *Lo, float *Ro)
         lvl = 1.7f / std::sqrt((float)std::max(c, 1));
     } else if (vm == VM_CHORD)
         lvl = 0.75f;
+    if (v.low)
+        lvl *= std::pow(easeG[G_LOW_LEVEL] * (1.0f / 127.0f), 1.6f);
     const float bendS = (bendV >= 0.0f ? bendV * (float)Q[P_BEND_UP] : bendV * (float)Q[P_BEND_DN]) + v.mbend * 48.0f;
     const float base = v.p + easeG[G_TUNE] * 0.01f + bendS + det * 0.01f;
     const float c1 = va * (v.vt[0] * 7.0f + v.dr1 * 4.0f) + 0.4f * v.dr1, c2 = va * (v.vt[1] * 7.0f + v.dr2 * 4.0f) + 0.4f * v.dr2;
