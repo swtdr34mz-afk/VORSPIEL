@@ -16,7 +16,7 @@ constexpr float KEYH = 17.0f;                    /* the keys' height */
 constexpr float LS = 13.5f, LP = 11.5f, LT = 14.5f;   /* the legends' size; a switch's positions; the titles */
 constexpr double SHOW_FOR = 1.6;                 /* a touched control's value on the display: seconds */
 /* the three rows of controls (their middles), the strip below */
-constexpr float R1 = 162.0f, R2 = 310.0f, R3 = 458.0f, RS = 612.0f, TOPY = 96.0f, BOTY = 518.0f, MIDY = 532.0f;
+constexpr float R1 = 106.0f, R2 = 254.0f, R3 = 402.0f, RS = 556.0f, TOPY = 40.0f, BOTY = 462.0f, MIDY = 476.0f;
 constexpr float WHEELX = 63.0f, WHEELD = 49.0f;
 constexpr float TITLE = 60.0f;                   /* a title's middle above its row's */
 
@@ -1262,8 +1262,8 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     for (auto &r : keyRows)
         drawKeySlot(g, r);
     drawVuFace(g, vu.getCentre(), vu.getWidth() * 0.5f - 2.0f);
-    /* the name at the upper left, the maker small under the display */
-    drawWordmark(g, {44.0f, 24.0f, 224.0f, 49.0f}, "vorspiel", "POLYPHONIC SYNTHESIZER");
+    /* the name at the lower right, the maker small under the display, both ending on one line */
+    drawWordmark(g, {1787.0f, RS + 51.0f, 224.0f, 42.0f}, "vorspiel", "POLYPHONIC SYNTHESIZER");
     drawTag(g, {1055.0f - 45.0f, RS + 73.0f, 90.0f, 18.0f});
     {   /* dust and fluff, between the parts */
         std::vector<Rectangle<float>> parts;
@@ -1276,7 +1276,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
                 parts.push_back(c->getBounds().toFloat().expanded(2.0f));
         for (auto &q : slots)
             parts.push_back(Rectangle<float>(18.0f, q.h + 4.0f).withCentre(q.c));
-        std::vector<Rectangle<float>> print{{40.0f, 20.0f, 130.0f, 56.0f}, {1005.0f, RS + 68.0f, 100.0f, 28.0f}, {WHEELX - 18.0f, R3 - 18.0f, WHEELD + 36.0f, 36.0f}};
+        std::vector<Rectangle<float>> print{{1885.0f, RS + 46.0f, 130.0f, 52.0f}, {1005.0f, RS + 68.0f, 100.0f, 28.0f}, {WHEELX - 18.0f, R3 - 18.0f, WHEELD + 36.0f, 36.0f}};
         for (auto &l : legends) {
             const float tw = l.icon >= 0 ? l.r.getWidth() : textWidth(font(Face::title, l.size).withExtraKerningFactor(0.045f), l.text);
             print.push_back(l.just == Justification::centredLeft || l.icon >= 0 ? l.r.withWidth(tw) : l.r.withSizeKeepingCentre(tw, l.r.getHeight()));

@@ -313,7 +313,7 @@ void drawWordmark(juce::Graphics &g, juce::Rectangle<float> r, const juce::Strin
     Path p;
     ga.createPath(p);
     auto b = p.getBounds();
-    p.applyTransform(AffineTransform::translation(r.getX() - b.getX(), r.getY() - b.getY()));
+    p.applyTransform(AffineTransform::translation(r.getRight() - b.getRight(), r.getY() - b.getY()));
     b = p.getBounds();
     Image im(Image::ARGB, jmax(1, (int)std::ceil(b.getWidth() * 3.0f)) + 6, jmax(1, (int)std::ceil(b.getHeight() * 3.0f)) + 6, true, SoftwareImageType());
     {
@@ -332,7 +332,7 @@ void drawWordmark(juce::Graphics &g, juce::Rectangle<float> r, const juce::Strin
     }
     g.setOpacity(1.0f);
     g.drawImage(im, Rectangle<float>(b.getX() - 1.0f, b.getY() - 1.0f, (float)im.getWidth() / 3.0f, (float)im.getHeight() / 3.0f), RectanglePlacement::stretchToFit);
-    drawLegend(g, under, {r.getX(), b.getBottom() + 3.0f, r.getWidth(), 14.0f}, 10.5f, Justification::centredLeft, col::legend.withAlpha(0.85f));
+    drawLegend(g, under, {r.getX(), b.getBottom() + 3.0f, r.getWidth(), 14.0f}, 10.5f, Justification::centredRight, col::legend.withAlpha(0.85f));
 }
 void drawTag(juce::Graphics &g, juce::Rectangle<float> r, juce::Colour c)
 {
