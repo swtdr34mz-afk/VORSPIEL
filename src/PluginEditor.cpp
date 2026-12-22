@@ -1230,6 +1230,11 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.16f), 0.0f, 0.0f, Colours::transparentWhite, 0.0f, 2.6f, false));
         g.fillRect(face.withHeight(2.6f));
     }
+    for (float x : {wood, (float)W - wood}) {    /* the cheeks stand higher: the left one shades the panel, the right one lends it a little of its warmth */
+        const bool left = x < 100.0f;
+        g.setGradientFill(ColourGradient(left ? Colours::black.withAlpha(0.42f) : Colour(0xff9c5c38).withAlpha(0.13f), x, 0.0f, Colour(left ? 0x00000000 : 0x009c5c38), x + (left ? 13.0f : -20.0f), 0.0f, false));
+        g.fillRect(left ? Rectangle<float>(x, 0.0f, 13.0f, (float)H) : Rectangle<float>(x - 20.0f, 0.0f, 20.0f, (float)H));
+    }
     drawWear(g, face.reduced(4.0f, 14.0f), 1.0f / jmax(1.0f, sc));
     /* the knobs */
     std::vector<Knob *> kn;
@@ -1260,6 +1265,27 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
     /* the name at the upper left, the maker small under the display */
     drawWordmark(g, {44.0f, 24.0f, 224.0f, 49.0f}, "vorspiel", "POLYPHONIC SYNTHESIZER");
     drawTag(g, {1055.0f - 45.0f, RS + 73.0f, 90.0f, 18.0f});
+    {   /* dust and fluff, between the parts */
+        std::vector<Rectangle<float>> parts;
+        for (auto *c : getChildren())
+            if (auto *b = dynamic_cast<Btn *>(c))    /* (their bounds have the glow's room round them) */
+                parts.push_back(b->face + b->getPosition().toFloat());
+            else if (auto *k = dynamic_cast<Knob *>(c))
+                parts.push_back(Rectangle<float>(k->R * 1.9f, k->R * 1.9f).withCentre(k->at));
+            else if (dynamic_cast<Led *>(c) == nullptr && dynamic_cast<Lever *>(c) == nullptr)
+                parts.push_back(c->getBounds().toFloat().expanded(2.0f));
+        for (auto &q : slots)
+            parts.push_back(Rectangle<float>(18.0f, q.h + 4.0f).withCentre(q.c));
+        std::vector<Rectangle<float>> print{{40.0f, 20.0f, 130.0f, 56.0f}, {1005.0f, RS + 68.0f, 100.0f, 28.0f}, {WHEELX - 18.0f, R3 - 18.0f, WHEELD + 36.0f, 36.0f}};
+        for (auto &l : legends) {
+            const float tw = l.icon >= 0 ? l.r.getWidth() : textWidth(font(Face::title, l.size).withExtraKerningFactor(0.045f), l.text);
+            print.push_back(l.just == Justification::centredLeft || l.icon >= 0 ? l.r.withWidth(tw) : l.r.withSizeKeepingCentre(tw, l.r.getHeight()));
+        }
+        for (auto *c : getChildren())
+            if (dynamic_cast<Led *>(c) != nullptr)
+                print.push_back(Rectangle<float>(12.0f, 12.0f).withCentre(c->getBounds().toFloat().getCentre()));
+        drawDust(g, face.reduced(2.0f, 3.0f), parts, print, 760, 26, 4711);
+    }
 }
 
 void Panel::paint(juce::Graphics &g)

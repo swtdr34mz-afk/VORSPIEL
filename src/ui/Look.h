@@ -64,6 +64,7 @@ void drawTag(juce::Graphics &, juce::Rectangle<float> r, juce::Colour c = col::l
 void drawWaveIcon(juce::Graphics &, juce::Rectangle<float> r, int shape, float thick = 1.3f);
 /* the metal, its few years of use, a screw, a cheek (sc: the pixels a panel unit) */
 void drawPanelFace(juce::Graphics &, juce::Rectangle<float> r, float sc);
+void drawDust(juce::Graphics &, juce::Rectangle<float> area, const std::vector<juce::Rectangle<float>> &keepOut, const std::vector<juce::Rectangle<float>> &print, int grains, int fibres, int seed);
 void drawWear(juce::Graphics &, juce::Rectangle<float> r, float px);
 void drawScrew(juce::Graphics &, juce::Point<float> c, float r);
 void drawWood(juce::Graphics &, juce::Rectangle<float> r, float sc, int seed, bool left);

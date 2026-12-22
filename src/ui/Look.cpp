@@ -381,8 +381,9 @@ void drawWaveIcon(juce::Graphics &g, juce::Rectangle<float> r, int shape, float 
 }
 
 /* ------------------------------------------------------------------------------- the metal --- */
-/* matt anthracite, as photographed: an even grey with a skin of the finest grain, the studio's light no more than a broad
- * lift toward the upper left and a faint one at the right */
+/* matt anthracite, and the lamp at the upper left lying in it: no beam, its reflection - a broad pool with a brighter heart,
+ * drawn out upright by the fine lengthwise grain, which shows the more the more light it holds; a second, faint one (the
+ * room's window, far out of focus) toward the right; away from the lamp the metal falls into the room's dark */
 void drawPanelFace(juce::Graphics &g, juce::Rectangle<float> r, float sc)
 {
     using namespace juce;
@@ -409,8 +410,13 @@ void drawPanelFace(juce::Graphics &g, juce::Rectangle<float> r, float sc)
             for (int x = 0; x < w; x++) {
                 const int q = x + off, i = q / gx;
                 const float f = (float)(q % gx) / (float)gx, st = a[(size_t)i] + f * (a[(size_t)i + 1] - a[(size_t)i]);
-                const float fx = g1[(size_t)x], lam = 0.034f * g2[(size_t)x] * (1.0f - 0.45f * fy) + 0.013f * std::exp(-14.0f * (fx - 0.80f) * (fx - 0.80f));
-                const float v = 0.206f + 0.008f * (1.0f - fy) + lam + st * 0.0085f + (rnd.nextFloat() - 0.5f) * 0.016f;
+                const float fx = g1[(size_t)x], lean = fx + 0.045f * fy;
+                const float d1 = (lean - 0.17f) / 0.34f, d2 = (lean - 0.205f) / 0.085f, d3 = (lean - 0.775f) / 0.050f;
+                const float down = std::exp(-1.1f * fy * fy), upright = 0.35f + 0.65f * std::exp(-3.2f * (fy - 0.10f) * (fy - 0.10f));
+                const float lam = 0.066f * std::exp(-d1 * d1) * down + 0.054f * std::exp(-d2 * d2) * upright
+                                  + 0.024f * std::exp(-d3 * d3 * d3 * d3) * (0.30f + 0.70f * std::exp(-5.0f * (fy - 0.30f) * (fy - 0.30f)));
+                const float away = jmax(0.0f, 0.62f * fx + 0.55f * fy - 0.55f), dark = 1.0f - 0.36f * away;
+                const float v = (0.196f + lam) * dark + st * (0.0075f + 0.135f * lam) + (rnd.nextFloat() - 0.5f) * (0.012f + 0.10f * lam);
                 const auto c8 = [](float t) { return (uint8)jlimit(0, 255, (int)(t * 255.0f + 0.5f)); };
                 bd.setPixelColour(x, y, Colour(c8(v), c8(v), c8(v)));
             }
@@ -418,6 +424,72 @@ void drawPanelFace(juce::Graphics &g, juce::Rectangle<float> r, float sc)
     }
     g.setOpacity(1.0f);
     g.drawImage(im, r, RectanglePlacement::stretchToFit);
+}
+
+/* ------------------------------------------------------------------------------ dust and fluff --- */
+/* (BRUTKASTEN's, for this panel.) Between the parts only: grains that settle low and gather along every edge, some in little
+ * clumps, and curled fibres, each lying on the metal with a hair of its own shadow on the side away from the lamp. */
+void drawDust(juce::Graphics &g, juce::Rectangle<float> area, const std::vector<juce::Rectangle<float>> &keepOut, const std::vector<juce::Rectangle<float>> &print, int grains, int fibres, int seed)
+{
+    using namespace juce;
+    Random rnd(seed);
+    auto clear = [&](Point<float> p, float m) {
+        for (auto &k : keepOut)
+            if (k.expanded(m).contains(p))
+                return false;
+        return area.contains(p);
+    };
+    auto speck = [&](Point<float> p, float sz, float a) {
+        if (sz > 1.1f) {
+            g.setColour(Colours::black.withAlpha(a * 0.55f));
+            g.fillEllipse(Rectangle<float>(sz, sz).withCentre(p + LAMP * (sz * 0.45f)));
+        }
+        g.setColour((rnd.nextFloat() < 0.78f ? Colour(0xffe0dbcf) : Colour(0xff97928a)).withAlpha(a));
+        g.fillEllipse(Rectangle<float>(sz, sz * (0.65f + 0.5f * rnd.nextFloat())).withCentre(p));
+    };
+    for (int i = 0, tries = 0; i < grains && tries < grains * 30; tries++) {
+        const Point<float> p(area.getX() + rnd.nextFloat() * area.getWidth(), area.getY() + rnd.nextFloat() * area.getHeight());
+        const float low = (p.y - area.getY()) / area.getHeight(), side = jmin(p.x - area.getX(), area.getRight() - p.x);
+        bool edge = side < 9.0f || p.y - area.getY() < 5.0f;
+        for (auto &k : keepOut)
+            if (!edge && k.expanded(6.0f).contains(p))
+                edge = true;
+        if (rnd.nextFloat() > 0.28f + 0.22f * low + (edge ? 0.5f : 0.0f) || !clear(p, 1.0f))
+            continue;
+        i++;
+        if (rnd.nextFloat() < 0.10f) {           /* a little clump */
+            for (int j = 3 + rnd.nextInt(5); j > 0; j--) {
+                const auto q = p + Point<float>(rnd.nextFloat() - 0.5f, rnd.nextFloat() - 0.5f) * 5.0f;
+                if (clear(q, 0.8f))
+                    speck(q, 0.5f + 0.8f * rnd.nextFloat(), 0.22f + 0.28f * rnd.nextFloat());
+            }
+        } else
+            speck(p, 0.45f + (rnd.nextFloat() < 0.08f ? 1.3f : 0.65f) * rnd.nextFloat(), 0.16f + 0.40f * rnd.nextFloat());
+    }
+    for (int i = 0, tries = 0; i < fibres && tries < fibres * 40; tries++) {
+        const Point<float> p0(area.getX() + rnd.nextFloat() * area.getWidth(), area.getY() + rnd.nextFloat() * area.getHeight());
+        const float len = 5.0f + 19.0f * rnd.nextFloat() * rnd.nextFloat() + 3.0f * rnd.nextFloat(), a = rnd.nextFloat() * MathConstants<float>::twoPi;
+        auto dir = [](float w) { return Point<float>(std::cos(w), std::sin(w)); };
+        const auto p3 = p0 + dir(a) * len;
+        const auto box = Rectangle<float>(p0, p3).expanded(4.0f);
+        bool ok = area.contains(box);
+        for (auto &k : keepOut)
+            ok = ok && !k.intersects(box);
+        for (auto &k : print)                    /* (no fibre across a name: it would read as a misprint) */
+            ok = ok && !k.intersects(box);
+        if (!ok)
+            continue;
+        i++;
+        Path h;
+        h.startNewSubPath(p0);
+        h.cubicTo(p0 + dir(a + (rnd.nextFloat() - 0.5f) * 2.6f) * len * 0.55f, p3 + dir(a + MathConstants<float>::pi + (rnd.nextFloat() - 0.5f) * 2.6f) * len * 0.55f, p3);
+        const bool dark = rnd.nextFloat() < 0.18f;
+        const PathStrokeType st(0.40f + 0.32f * rnd.nextFloat(), PathStrokeType::curved, PathStrokeType::rounded);
+        g.setColour(Colours::black.withAlpha(0.30f));
+        g.strokePath(h, st, AffineTransform::translation(LAMP.x * 0.9f, LAMP.y * 0.9f));
+        g.setColour((dark ? Colour(0xff0e0e0f) : Colour(0xffe6e1d6)).withAlpha(dark ? 0.55f : 0.26f + 0.28f * rnd.nextFloat()));
+        g.strokePath(h, st);
+    }
 }
 
 /* a few years of use over the print (px: a screen pixel in panel units) */
