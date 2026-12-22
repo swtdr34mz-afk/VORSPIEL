@@ -162,7 +162,6 @@ void drawKeySlot(juce::Graphics &g, juce::Rectangle<float> r)
 void drawKey(juce::Graphics &g, juce::Rectangle<float> r, bool lit, bool down, bool over, int seed)
 {
     using namespace juce;
-    ignoreUnused(seed);
     auto k = r.reduced(0.7f, 0.0f).translated(0.0f, down ? 0.7f : 0.0f);
     if (lit)
         for (int i = 10; i >= 1; i--) {          /* its light on the metal: gone well inside the component */
@@ -177,6 +176,21 @@ void drawKey(juce::Graphics &g, juce::Rectangle<float> r, bool lit, bool down, b
         g.reduceClipRegion(cl);
         const float sx = k.getWidth() / 50.6f, sy = k.getHeight() / 17.0f;   /* (the picture: a key of 50.6 x 17 with 22 of panel round 52 x 17) */
         drawPart(g, lit ? "key1" : "key0", Rectangle<float>(96.0f * sx, 61.0f * sy).withCentre(k.getCentre()));
+        {   /* no key aged like the next: a finger's polish somewhere round its middle, its shade a little off, a hairline */
+            Random rn(seed * 7919 + 13);
+            rn.nextInt();
+            const float px = k.getX() + k.getWidth() * (0.3f + 0.4f * rn.nextFloat()), py = k.getY() + k.getHeight() * (0.35f + 0.3f * rn.nextFloat()), sh = rn.nextFloat() - 0.5f;
+            g.setColour((sh > 0.0f ? Colours::white : Colours::black).withAlpha(std::fabs(sh) * 0.14f));
+            g.fillRect(k);
+            const float pr = k.getWidth() * (0.22f + 0.16f * rn.nextFloat());
+            g.setGradientFill(ColourGradient(Colours::white.withAlpha(0.05f + 0.06f * rn.nextFloat()), px, py, Colours::white.withAlpha(0.0f), px + pr, py, true));
+            g.fillRect(k);
+            if (rn.nextFloat() < 0.55f) {
+                const float x = k.getX() + k.getWidth() * (0.12f + 0.7f * rn.nextFloat()), y = k.getY() + k.getHeight() * (0.2f + 0.6f * rn.nextFloat());
+                g.setColour(Colours::white.withAlpha(0.10f + 0.08f * rn.nextFloat()));
+                g.drawLine(x, y, x + 3.0f + 6.0f * rn.nextFloat(), y + 5.0f * (rn.nextFloat() - 0.5f), 0.5f);
+            }
+        }
         if (down || over) {
             g.setColour(down ? Colours::black.withAlpha(0.22f) : Colours::white.withAlpha(0.05f));
             g.fillRect(k);
@@ -230,8 +244,11 @@ void drawSevenSeg(juce::Graphics &g, juce::Rectangle<float> r, const juce::Strin
         auto hs = [](uint32_t v) { v ^= v >> 13; v *= 0x5bd1e995u; v ^= v >> 15; return (float)(v & 1023u) / 1023.0f; };
         float jx = (hs((uint32_t)k * 911u + 3u) - 0.5f) * dw * 0.09f, jy = (hs((uint32_t)k * 577u + 11u) - 0.5f) * h * 0.07f;
         float x0 = in.getX() + dw * (float)k + (dw - w) * 0.3f + jx, y0 = in.getY() + jy;
+        bool pass = false;
         auto seg = [&](int i, float ax, float ay, float bx, float by) {
             bool on = (m >> i) & 1;
+            if (on != pass)
+                return;
             float lv = (0.62f + 0.38f * hs((uint32_t)k * 7919u + 23u)) * (0.38f + 0.62f * hs((uint32_t)(k * 16 + i) * 2654435761u));
             float tw = t * (0.86f + 0.22f * hs((uint32_t)(k * 16 + i) * 40503u + 5u));
             Path p;
@@ -249,13 +266,16 @@ void drawSevenSeg(juce::Graphics &g, juce::Rectangle<float> r, const juce::Strin
             }
         };
         const float e = 0.1f;
-        seg(0, e, 0.0f, 1.0f - e, 0.0f);
-        seg(1, 1.0f, e, 1.0f, 0.5f - e * 0.6f);
-        seg(2, 1.0f, 0.5f + e * 0.6f, 1.0f, 1.0f - e);
-        seg(3, e, 1.0f, 1.0f - e, 1.0f);
-        seg(4, 0.0f, 0.5f + e * 0.6f, 0.0f, 1.0f - e);
-        seg(5, 0.0f, e, 0.0f, 0.5f - e * 0.6f);
-        seg(6, e, 0.5f, 1.0f - e, 0.5f);
+        for (bool lit : {false, true}) {         /* (the dark ones first: none lies over a lit one) */
+            pass = lit;
+            seg(0, e, 0.0f, 1.0f - e, 0.0f);
+            seg(1, 1.0f, e, 1.0f, 0.5f - e * 0.6f);
+            seg(2, 1.0f, 0.5f + e * 0.6f, 1.0f, 1.0f - e);
+            seg(3, e, 1.0f, 1.0f - e, 1.0f);
+            seg(4, 0.0f, 0.5f + e * 0.6f, 0.0f, 1.0f - e);
+            seg(5, 0.0f, e, 0.0f, 0.5f - e * 0.6f);
+            seg(6, e, 0.5f, 1.0f - e, 0.5f);
+        }
         bool dt = dots && dots[k];
         g.setColour(dt ? Colour(0xff40dcf8) : Colour(0xff071d23));
         g.fillEllipse(Rectangle<float>(t * 1.15f, t * 1.15f).withCentre({x0 + w + t * 1.4f, y0 + h}));
@@ -603,8 +623,8 @@ void drawVuFace(juce::Graphics &g, juce::Point<float> c, float R)
         g.setColour(i > 6 ? Colour(0xffc8202a) : Colour(0xff1c1b19));
         g.drawLine({vuAt(c, R, v, r), vuAt(c, R, v, r + ((i & 1) ? 2.2f : 4.2f))}, (i & 1) ? 0.7f : 1.0f);
         if (!(i & 1)) {
-            g.setFont(font(Face::title, R * 0.25f));
-            g.drawText(N[i / 2], Rectangle<float>(16.0f, 10.0f).withCentre(vuAt(c, R, v, r - R * 0.22f)), Justification::centred, false);
+            g.setFont(font(Face::title, R * 0.31f));
+            g.drawText(N[i / 2], Rectangle<float>(16.0f, 10.0f).withCentre(vuAt(c, R, v, r - R * 0.24f)), Justification::centred, false);
         }
     }
     Graphics::ScopedSaveState ss(g);

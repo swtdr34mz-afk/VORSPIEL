@@ -340,6 +340,23 @@ int main()
                     CHECK(b < a * 0.7f + 1e-4f, "fx %d/%d full %d runs on: %.4f -> %.4f", m, k, full, a, b);
                 }
     }
+    { /* KEY SYNC with VOICE SYNC: the timbre's one LFO starts over with a key */
+        auto f = [](int ks, float wait) {
+            Run r;
+            for (auto kv : {std::pair<int, int>{P_LFO_WAVE, 0}, {P_LFO_MODE, LM_SLOW}, {P_LFO_RATE, 200}, {P_LFO_INT, 900}, {P_LFO_TGT, LT_PITCH}, {P_LFO_VSYNC, 1}, {P_LFO_KSYNC, ks}, {P_VINTAGE, 0}, {P_VMODE, VM_MONO}})
+                r.e->setParam(0, kv.first, kv.second);
+            r.e->noteOn(60, 0.9f);               /* (a note held meanwhile: a silent engine rests, its LFO too) */
+            r.go(wait);
+            r.e->noteOff(60);
+            r.e->noteOn(60, 0.9f);
+            r.go(0.05f);
+            r.go(0.2f);
+            return freqOf(r.L);
+        };
+        const float a = f(1, 0.1f), b = f(1, 3.5f), c = f(0, 0.1f), d = f(0, 3.5f);
+        CHECK(std::fabs(a / b - 1.0f) < 0.02f, "key sync with voice sync: %.1f, later %.1f Hz", a, b);
+        CHECK(std::fabs(c / d - 1.0f) > 0.05f, "voice sync alone started over: %.1f, %.1f Hz", c, d);
+    }
     { /* LOW SPLIT: the keys below the point sound 0, 1, 2 octaves down and at their own level, the others as ever; every voice mode lets go of them */
         makeFactory();
         CHECK(GLOBALS[G_LOW_NOTE].def == 48 && GLOBALS[G_LOW_OCT].def == 0 && GLOBALS[G_LOW_LEVEL].def == 127, "low split defaults");

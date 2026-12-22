@@ -64,8 +64,6 @@ public:
     std::atomic<float> meter{0.0f}, reduction{0.0f}, hostBpm{0.0f};   /* (hostBpm 0: no host tempo, TEMPO counts) */
     std::atomic<float> scope[vs::NSCOPE] = {};   /* (the last of the sound, for the display) */
     std::atomic<int> scopeW{0};
-    juce::MidiKeyboardState keyboardState;
-    juce::MidiMessageCollector uiMidi;
     std::atomic<float> uiScale{0.9f};
     std::atomic<bool> uiScaleSet{false};
     std::atomic<bool> mpeOn{false};

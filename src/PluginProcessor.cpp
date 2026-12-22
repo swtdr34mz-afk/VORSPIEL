@@ -53,8 +53,8 @@ VorspielProcessor::VorspielProcessor()
     welcome::firstRun("VORSPIEL", false);   /* (a new plugin: everyone gets the welcome card once) */
     loadUserPrograms();
     for (int part = 0; part < 2; part++)
-        applyProgram(part, FACTORY[part == 0 ? 1 : 2]);   /* (MAIN: the poly, SUB: the pad - SUB ON sounds right away) */
-    program[0] = 1;
+        applyProgram(part, FACTORY[part == 0 ? 0 : 2]);   /* (MAIN: INIT, SUB: the pad - SUB ON is heard right away) */
+    program[0] = 0;
     program[1] = 2;
 }
 
@@ -281,7 +281,6 @@ bool VorspielProcessor::isBusesLayoutSupported(const BusesLayout &layouts) const
 
 void VorspielProcessor::prepareToPlay(double sampleRate, int)
 {
-    uiMidi.reset(sampleRate);
     engine.prepare(sampleRate);
     sentAny = false;
     clearHeld();
@@ -403,9 +402,6 @@ void VorspielProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Mid
         hostBpm.store((float)bpm);
         engine.clock(bpm > 0.0 ? bpm : (double)gvalue(G_TEMPO), runs && bpm > 0.0, ppq);
     }
-    /* the editor's keys */
-    uiMidi.removeNextBlockOfMessages(midi, n);
-    keyboardState.processNextMidiBuffer(midi, 0, n, true);
     buffer.clear();
     float *L = buffer.getWritePointer(0), *R = buffer.getWritePointer(1);
     int pos = 0;

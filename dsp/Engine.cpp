@@ -441,7 +441,7 @@ void Engine::startVoice(Voice &v, int key, int note, float vel, bool retrig, boo
         v.ae.st = ES_ATT;
         v.m.start(sr);
         if (Q[P_LFO_KSYNC])
-            v.lph = 0.0f;
+            v.lph = parts[v.part].lph = 0.0f;   /* (VOICE SYNC: the timbre's one starts over) */
     }
 }
 

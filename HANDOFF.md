@@ -33,3 +33,8 @@ Bereiche, Schalterstellungen, Typenlisten, LFO-Bereiche (0,05–28 Hz / 0,5–28
 ## Gefunden nebenbei
 PROBLEM 10 `Engine.cpp`: `os1.down(os2.down(..), os2.down(..))` – die Reihenfolge der beiden Argumente bestimmt der Compiler.
 Mit g++ werden sie vertauscht (Aliasing). Hier behoben; andere Plugins mit derselben Zeile prüfen.
+
+## Release 1.0 (22 Dec 2026)
+- Look and sound approved; reviewed independently, its findings fixed (tooltip keys, KEY SYNC with VOICE SYNC, the display's two-way fields, a fresh plugin starts on INIT).
+- The homepage card and manual are ready (homepage PR 292): merge it once the release has all its files.
+- Open: recordings of a real prologue through C0PYC4T, to match the sound more closely.

@@ -1,6 +1,7 @@
 /* VORSPIEL program tests (the plugin's processor, no editor) */
 #include "PluginProcessor.h"
 #include "SwtdHelp.h"
+#include "TipsText.h"
 #include <cstdio>
 using namespace vs;
 static int fails = 0;
@@ -9,6 +10,25 @@ static int fails = 0;
 int main()
 {
     juce::ScopedJuceInitialiser_GUI init;
+    /* (the welcome card of a machine's first start would lie over the panel and take the clicks) */
+    auto seen = juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("VORSPIEL").getChildFile("welcome.txt");
+    seen.getParentDirectory().createDirectory();
+    seen.replaceWithText("seen");
+    {   /* a fresh plugin is INIT, every value of it */
+        VorspielProcessor f;
+        CHECK(f.getCurrentProgram() == 0, "a fresh plugin starts on program %d", f.getCurrentProgram());
+        for (int i = 0; i < NPARAM; i++) CHECK(f.value(0, i) == PARAMS[i].def, "fresh: %s", PARAMS[i].id);
+    }
+    for (auto &t : kTips) {   /* every tooltip can be found: its key is spelled as describe() looks for it */
+        auto k = juce::String(t.key).toUpperCase().replaceCharacters("_-/.:", "     ").retainCharacters("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789 +>&").trim();
+        CHECK(k == t.key, "tooltip key %s", t.key);
+    }
+    for (const char *l : {"SYNC / RING", "DELAY / REVERB", "DELAY / REVERB TIME", "L.F. COMP", "L.F. COMP GAIN", "PAGE DLY / REV", "SHIFT-SHAPE"}) {
+        auto k = juce::String(l).replaceCharacters("_-/.:", "     ").trim().replace("  ", " ");
+        bool found = false;
+        for (auto &t : kTips) found = found || k == t.key;
+        CHECK(found, "no tooltip for %s", l);
+    }
     VorspielProcessor p;
     /* the SUB timbre, its type, split point and balance travel with a written program; a single one switches it off */
     p.setGlobal(G_EDIT, 0);

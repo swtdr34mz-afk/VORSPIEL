@@ -13,6 +13,7 @@ int main(int argc, char **argv)
     VorspielProcessor proc;
     juce::File::getSpecialLocation(juce::File::userApplicationDataDirectory).getChildFile("VORSPIEL").getChildFile("welcome.txt").replaceWithText("seen");
     /* a chord held, so the display shows a wave and the meter moves */
+    proc.setCurrentProgram(1);
     proc.setGlobal(vs::G_LFC, 1);
     proc.setGlobal(vs::G_SUB, 1);
     proc.setPlayConfigDetails(0, 2, 48000.0, 512);

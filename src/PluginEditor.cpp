@@ -182,6 +182,8 @@ public:
         bool l = isOn ? isOn() : false;
         if (l != lit) {
             lit = l;
+            if (lit && !led)
+                toFront(false);                  /* (its light falls on both neighbours) */
             repaint();
         }
     }
@@ -670,8 +672,11 @@ public:
         if (menu || !prm || e.mouseWasDraggedSinceMouseDown())
             return;
         const int n = choices();
-        if (n == 2)
+        if (n == 2) {
+            swtd::gestureBegin(prm);
             put(prm, lo() + 1 - (intOf(prm) - lo()));
+            swtd::gestureEnd(prm);
+        }
         else if (n > 2) {
             juce::PopupMenu m;
             for (int i = 0; i < n; i++)
@@ -838,7 +843,7 @@ juce::RangedAudioParameter *Panel::cellParam(int i, juce::String &name) const
     static const C NONE{"", -1, false};
     static const std::vector<C> PAGES[NPAGES] = {
         {},
-        {{"PROGRAM LEVEL", P_PGMLVL, false}, {"ANALOG DRIFT", P_VINTAGE, false}, {"PORTAMENTO", P_PORTAMODE, false}, {"EG LEGATO", P_LEGATO, false}, {"SPLIT POINT", G_SPLIT, true}},
+        {{"PROGRAM LEVEL", P_PGMLVL, false}, {"ANALOG DRIFT", P_VINTAGE, false}, {"PORTA MODE", P_PORTAMODE, false}, {"EG LEGATO", P_LEGATO, false}, {"SPLIT POINT", G_SPLIT, true}},
         {{"WHEEL TO", P_WHEEL_TGT, false}, {"WHEEL RANGE", P_WHEEL_RNG, false}, {"BEND UP", P_BEND_UP, false}, {"BEND DOWN", P_BEND_DN, false}, {"TOUCH > CUTOFF", P_AT_CUT, false}, {"VEL > EG", P_VEL_EG, false}, {"VEL > AMP", P_VEL_AMP, false}},
         {{"LFO TO", P_LFO_TGT, false}, {"OSCILLATORS", P_LFO_OSC, false}, {"KEY SYNC", P_LFO_KSYNC, false}, {"VOICE SYNC", P_LFO_VSYNC, false}, {"RATE", P_LFO_RATE, false}, {"INT", P_LFO_INT, false}},
         {{"SHIFT-SHAPE", P_M_ALT, false}, {"ROUTING", P_M_ROUTE, false}, {"FEEDBACK", P_VPM_FB, false}, {"NOISE DEPTH", P_VPM_NOISE, false}, {"SHAPE MOD INT", P_VPM_SMOD, false}, {"MOD ATTACK", P_VPM_ATT, false}, {"MOD DECAY", P_VPM_DEC, false}, {"MOD KEYTRACK", P_VPM_KEY, false}},
@@ -1257,7 +1262,7 @@ void Panel::paintBackground(juce::Graphics &g, float sc)
         std::vector<Rectangle<float>> parts;
         for (auto *c : getChildren())
             if (auto *b = dynamic_cast<Btn *>(c))    /* (their bounds have the glow's room round them) */
-                parts.push_back(b->face + b->getPosition().toFloat());
+                parts.push_back((b->face + b->getPosition().toFloat()).expanded(4.0f));   /* (and its slot) */
             else if (auto *k = dynamic_cast<Knob *>(c))
                 parts.push_back(Rectangle<float>(k->R * 1.9f, k->R * 1.9f).withCentre(k->at));
             else if (dynamic_cast<Led *>(c) == nullptr && dynamic_cast<Lever *>(c) == nullptr)
