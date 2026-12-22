@@ -92,7 +92,7 @@ target_link_libraries(Vorspiel PRIVATE
 # the engine's tests (no JUCE): ctest, or build/vorspiel_engine_tests
 enable_testing()
 add_executable(vorspiel_engine_tests tests/engine_tests.cpp dsp/Engine.cpp dsp/Params.cpp dsp/Presets.cpp)
-target_include_directories(vorspiel_engine_tests PRIVATE dsp)
+target_include_directories(vorspiel_engine_tests PRIVATE dsp common)
 add_test(NAME engine COMMAND vorspiel_engine_tests)
 
 # the editor's picture without a window (tools/snapshot.cpp): -DVORSPIEL_SNAPSHOT=ON
