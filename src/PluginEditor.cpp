@@ -4,6 +4,7 @@
 #include "SwtdGesture.h"
 #include "SwtdMidiLearn.h"
 #include "WindowSize.h"
+#include "../common/SwtdPicture.h"
 
 using namespace vsui;
 using namespace vs;
@@ -1294,7 +1295,7 @@ void Panel::paint(juce::Graphics &g)
     }
     if (sharp.remake(background, backgroundScale, full)) {
         backgroundScale = full;
-        background = juce::Image(juce::Image::RGB, juce::jmax(1, (int)std::ceil(W * full)), juce::jmax(1, (int)std::ceil(H * full)), true);
+        background = swtd::picture(juce::Image::RGB, juce::jmax(1, (int)std::ceil(W * full)), juce::jmax(1, (int)std::ceil(H * full)), true);
         juce::Graphics bg(background);
         bg.addTransform(juce::AffineTransform::scale(full));
         paintBackground(bg, full);
