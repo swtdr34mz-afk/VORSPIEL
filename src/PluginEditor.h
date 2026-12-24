@@ -13,6 +13,7 @@
 #include "ui/Look.h"
 #include "SectionZoom.h"
 #include "SwtdWelcome.h"
+#include "../common/SwtdPicture.h"
 
 namespace swtdkeep { struct Face { juce::Image img; float scale = 0; }; }   /* the panel's picture, kept between windows */
 
@@ -105,5 +106,6 @@ private:
     void placeHelp();
     swtd::HelpButton help{"vorspiel"};
     std::unique_ptr<welcome::Card> welcomeCard;
+    swtd::SoftWindow softWindow{*this};          /* Windows: drawn in software (SwtdPicture.h) */
     JUCE_DECLARE_NON_COPYABLE_WITH_LEAK_DETECTOR(VorspielEditor)
 };
