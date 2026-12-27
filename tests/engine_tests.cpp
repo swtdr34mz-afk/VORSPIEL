@@ -484,6 +484,65 @@ int main()
         r.go(3.0f);
         CHECK(r.e->idle(), "still computing after 3 s of silence");
     }
+    {   /* VOICE LIMIT: turned down while they sound, the voices above it go; then never more than that, and never silence */
+        Engine e;
+        e.prepare(48000);
+        e.setGlobal(G_VOICES, 1);
+        std::vector<float> l(512), r(512);
+        auto go = [&](float sec) {
+            double e2 = 0;
+            const int n = (int)(sec * 48000.0f / 512.0f);
+            for (int i = 0; i < n; i++) {
+                e.render(l.data(), r.data(), 512);
+                for (float x : l) e2 += std::isfinite(x) ? (double)x * x : 1e9;
+            }
+            return (float)std::sqrt(e2 / std::max(1, n * 512));
+        };
+        for (int k = 0; k < MAXV; k++) e.noteOn(36 + k * 2, 0.8f);
+        go(0.3f);
+        const int all = e.voicesSounding();
+        e.setVoiceLimit(3);
+        go(4.0f);
+        const int few = e.voicesSounding();
+        std::printf("  voice limit: %d voices, 3 with the limit at 3: %d\n", all, few);
+        CHECK(all > 3 && few >= 1 && few <= 3, "voice limit 3 while MAXV keys sound");
+        for (int k = 0; k < MAXV; k++) e.noteOff(36 + k * 2);
+        for (int cap = 1; cap <= 5; cap++) {
+            e.setVoiceLimit(cap);
+            for (int k = 0; k < 9; k++) {
+                e.noteOn(40 + k * 3, 0.8f);
+                go(0.05f);
+                if (k & 1) e.noteOff(40 + k * 3);
+            }
+            go(1.0f);
+            const int most = e.voicesSounding();
+            const float lvl = go(0.2f);
+            CHECK(most <= std::max(cap, 1), "voice limit: more voices than it allows");
+            CHECK(lvl > 0.0005f && lvl < 2.0f, "voice limit: no sound");
+            for (int k = 0; k < 9; k++) e.noteOff(40 + k * 3);
+        }
+        go(3.0f);
+        e.setVoiceLimit(MAXV);
+        for (int k = 0; k < MAXV; k++) e.noteOn(36 + k * 2, 0.8f);
+        go(0.3f);
+        CHECK(e.voicesSounding() == all, "voice limit off again: all the voices are back");
+        /* two timbres, a chord, a duo: a key always sounds whole */
+        for (int mode : {(int)VM_POLY, (int)VM_CHORD, (int)VM_UNISON, (int)VM_MONO}) {
+            Engine x;
+            x.prepare(48000);
+            x.setGlobal(G_VOICES, 1), x.setGlobal(G_SUB, 1), x.setGlobal(G_TYPE, TT_LAYER);
+            for (int p = 0; p < 2; p++) x.setParam(p, P_VMODE, mode), x.setParam(p, P_VDEPTH, PARAMS[P_VDEPTH].hi / 2);
+            x.setVoiceLimit(1);
+            x.noteOn(50, 0.8f), x.noteOn(57, 0.8f);
+            float pk = 0;
+            for (int i = 0; i < 60; i++) {
+                x.render(l.data(), r.data(), 512);
+                for (float s : l) pk = std::max(pk, std::isfinite(s) ? std::fabs(s) : 99.0f);
+            }
+            const int most = mode == VM_CHORD ? 8 : mode == VM_POLY ? 4 : 2;
+            CHECK(pk > 0.005f && pk < 2.0f && x.voicesSounding() >= 2 && x.voicesSounding() <= most, "voice limit 1, voice mode %d, two timbres: %d voices, peak %.3f", mode, x.voicesSounding(), pk);
+        }
+    }
     std::printf(fails ? "%d FAILED\n" : "all passed\n", fails);
     return fails ? 1 : 0;
 }

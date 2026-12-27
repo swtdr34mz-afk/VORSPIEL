@@ -37,6 +37,10 @@ juce::AudioProcessorValueTreeState::ParameterLayout VorspielProcessor::createLay
                 return juce::String(t);
             })));
     }
+    /* VOICE LIMIT (not part of a sound: kept with the project; at the end of the list, so older projects and automation stay) */
+    layout.add(std::make_unique<juce::AudioParameterInt>(juce::ParameterID{ "voice_limit", 1 }, "Voice Limit", 1, MAXV, MAXV,
+                                                         juce::AudioParameterIntAttributes().withStringFromValueFunction(
+                                                             [](int v, int) { return v >= MAXV ? juce::String("Off") : juce::String(v); })));
     return layout;
 }
 
@@ -400,6 +404,7 @@ void VorspielProcessor::processBlock(juce::AudioBuffer<float> &buffer, juce::Mid
         if (wrapperType == wrapperType_Standalone)
             bpm = 0.0;
         hostBpm.store((float)bpm);
+        engine.setVoiceLimit((int)std::lround(apvts.getRawParameterValue("voice_limit")->load()));
         engine.clock(bpm > 0.0 ? bpm : (double)gvalue(G_TEMPO), runs && bpm > 0.0, ppq);
     }
     buffer.clear();

@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- VOICE LIMIT, from 1 to all 16 voices, for a computer that is short of power: PROGRAM EDIT, page GLOBAL. Off as it comes, kept with your project and not with the sound. <!-- no-announce -->
 
 ## 1.2
 - Windows: the open window needs less CPU while knobs move, by automation or MIDI. It looks the same as before. <!-- no-announce -->

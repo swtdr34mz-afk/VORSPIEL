@@ -178,6 +178,40 @@ void Engine::pool(int part, int &first, int &count) const
         first = part == 0 ? 0 : n / 2;
         count = n / 2;
     }
+    /* VOICE LIMIT: shared out between the timbres, from the first voices of each; a key always sounds whole (a duo's two
+       voices, a chord's notes), whatever the limit */
+    if (vLimit < MAXV && count > 0) {
+        int need = 1;
+        if (Q_[part][P_VMODE] == VM_POLY && Q_[part][P_VDEPTH] > 0)
+            need = 2;
+        else if (Q_[part][P_VMODE] == VM_CHORD) {
+            need = 0;
+            for (int i = 0; i < 4; i++)
+                need += CHORDS[chordOf(Q_[part][P_VDEPTH])][i] >= 0;
+        }
+        const int mine = !G[G_SUB] ? vLimit : part == 0 ? (vLimit + 1) / 2 : vLimit / 2;
+        count = std::min(count, std::max(mine, need));
+    }
+}
+
+void Engine::setVoiceLimit(int n)
+{
+    n = std::clamp(n, 1, MAXV);
+    if (n == vLimit)
+        return;
+    vLimit = n;
+    for (int p = 0; p < NPART; p++) {            /* (turned down while they sound: the voices above it are out on a short curve) */
+        int f, c;
+        pool(p, f, c);
+        for (int i = 0; i < MAXV; i++) {
+            Voice &v = V[i];
+            if (v.part != p || (i >= f && i < f + c) || v.key < 0)
+                continue;
+            v.pend = v.gate = v.sus = false;
+            if (v.fade >= 1.0f)
+                v.fade = 0.9999f;
+        }
+    }
 }
 
 float Engine::W(int part, int p, int wt) const
