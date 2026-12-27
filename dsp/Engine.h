@@ -36,6 +36,7 @@ public:
     void setParam(int part, int p, int v);
     int param(int part, int p) const { return Q_[part & 1][p]; }
     void setGlobal(int g, int v);
+    void setVoiceLimit(int n);                   /* never more voices than this at once (MAXV: no limit) */
     int global(int g) const { return G[g]; }
 
     void noteOn(int note, float vel);            /* vel 0..1 */
@@ -121,7 +122,7 @@ private:
     uint32_t ageN = 0, evN = 0, rnd = 0x2545F491u;
     float bendV = 0, mwV = 0, prV = 0;
     bool mpe = false, susOn = false;
-    int noteCh = 0;
+    int noteCh = 0, vLimit = MAXV;
     float chBend[17] = {}, chPress[17] = {}, chSlide[17] = {};
     float lastPitch[NPART][MAXV] = {};
     bool anyPitch[NPART] = {};

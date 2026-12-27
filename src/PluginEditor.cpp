@@ -850,7 +850,7 @@ juce::RangedAudioParameter *Panel::cellParam(int i, juce::String &name) const
         {{"SHIFT-SHAPE", P_M_ALT, false}, {"ROUTING", P_M_ROUTE, false}, {"FEEDBACK", P_VPM_FB, false}, {"NOISE DEPTH", P_VPM_NOISE, false}, {"SHAPE MOD INT", P_VPM_SMOD, false}, {"MOD ATTACK", P_VPM_ATT, false}, {"MOD DECAY", P_VPM_DEC, false}, {"MOD KEYTRACK", P_VPM_KEY, false}},
         {{"EFFECT", P_FXM_TYPE, false}, {"KIND", -2, false}, {"SPEED", P_FXM_SPEED, false}, {"DEPTH", P_FXM_DEPTH, false}},
         {{"DELAY KIND", P_FXD_DLY, false}, {"REVERB KIND", P_FXD_REV, false}, {"TIME", P_FXD_TIME, false}, {"DEPTH", P_FXD_DEPTH, false}},
-        {{"MASTER TUNE", G_TUNE, true}, {"QUALITY", G_QUALITY, true}, {"SPLIT POINT", G_SPLIT, true}, {"TEMPO", G_TEMPO, true}}};
+        {{"MASTER TUNE", G_TUNE, true}, {"QUALITY", G_QUALITY, true}, {"VOICE LIMIT", -3, true}, {"SPLIT POINT", G_SPLIT, true}, {"TEMPO", G_TEMPO, true}}};
     const auto &pg = PAGES[pageNow];
     const C &c = i < (int)pg.size() ? pg[(size_t)i] : NONE;
     name = c.n;
@@ -859,6 +859,8 @@ juce::RangedAudioParameter *Panel::cellParam(int i, juce::String &name) const
         static const int S[4] = {P_FXM_CHO, P_FXM_ENS, P_FXM_PHA, P_FXM_FLA};
         return proc.param(part, S[proc.value(part, P_FXM_TYPE) & 3]);
     }
+    if (c.p == -3)                               /* (the instrument's, not a program's) */
+        return proc.apvts.getParameter("voice_limit");
     if (c.p < 0)
         return nullptr;
     return c.global ? proc.gparam(c.p) : proc.param(part, c.p);

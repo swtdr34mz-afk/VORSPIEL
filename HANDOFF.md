@@ -38,3 +38,4 @@ Mit g++ werden sie vertauscht (Aliasing). Hier behoben; andere Plugins mit derse
 - Look and sound approved; reviewed independently, its findings fixed (tooltip keys, KEY SYNC with VOICE SYNC, the display's two-way fields, a fresh plugin starts on INIT).
 - The homepage card and manual are ready (homepage PR 292): merge it once the release has all its files.
 - Open: recordings of a real prologue through C0PYC4T, to match the sound more closely.
+- VOICE LIMIT (`voice_limit`, PROGRAM EDIT, page GLOBAL): kept with the project, never with a sound; it is the last parameter of the list, a new one goes behind it. The engine gets it every block (`setVoiceLimit`; tests: "voice limit").

@@ -37,6 +37,7 @@ static const swtd::ManLine kManual[] = {
     { 'R', "L.F. COMP", "Lifts the lows and holds them. The needle shows how much." },
     { 'S', "Program Edit", "" },
     { 'P', "Eight buttons, eight pages on the display. Drag a value, use the wheel, or click a word for its list. The lit button again: back to the program.", "" },
+    { 'R', "VOICE LIMIT", "Slow computer? Never more voices than this at once, so less CPU. PROGRAM EDIT, page GLOBAL. Kept with your project, not with the sound." },
     { 'S', "Low Split", "" },
     { 'R', "OCTAVE, SPLIT, LEVEL", "The keys below SPLIT play 0, 1 or 2 octaves lower, as loud as LEVEL says. A bass for the left hand." },
     { 'S', "Programs", "" },

@@ -100,4 +100,5 @@ static const swtd::TipText kTips[] = {
     { "WHEEL RANGE", u8"How far, and which way." },
     { "KEY SYNC", u8"The LFO starts over with every key." },
     { "VOICE SYNC", u8"One LFO for all voices." },
+    { "VOICE LIMIT", u8"Never more voices than this at once: less CPU. Kept with your project, not with the sound." },
 };
