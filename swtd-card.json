@@ -1,0 +1,13 @@
+{
+  "swtdCard": 1,
+  "plugin": "VORSPIEL",
+  "shelf": "SYNTH",
+  "kind": "synth",
+  "tile": { "code": "VS", "name": "VORSPIEL", "body": "#1f2023", "accent": "#25d4f6" },
+  "pitch": "mpe",
+  "beat": false,
+  "tip": {
+    "roles": ["pad", "bass", "lead"],
+    "text": "VORSPIEL for warm pads with an edge: bend the waves with SHAPE, and the low split puts a bass under it."
+  }
+}
