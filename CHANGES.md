@@ -1,6 +1,7 @@
 # Changes
 
 ## Unreleased
+- Fixed: opening the manual behind the ? could take the DAW down <!-- no-announce -->
 
 ## 1.3
 - VOICE LIMIT, from 1 to all 16 voices, for a computer that is short of power: PROGRAM EDIT, page GLOBAL. Off as it comes, kept with your project and not with the sound. <!-- no-announce -->

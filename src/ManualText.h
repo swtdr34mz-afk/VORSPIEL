@@ -43,4 +43,5 @@ static const swtd::ManLine kManual[] = {
     { 'S', "Programs", "" },
     { 'R', "WRITE", "Saves your sound in Documents/swtdr34mz/VORSPIEL. A SUB timbre is saved with it." },
     { 'P', "Right-click any control for MIDI Learn. SHIFT turns finer, a double-click brings back the default.", "" },
+    { 0, nullptr, nullptr },   /* the end: without it the manual reads on behind the list */
 };
